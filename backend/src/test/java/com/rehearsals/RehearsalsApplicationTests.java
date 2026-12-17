@@ -19,7 +19,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
-@SpringBootTest
+@SpringBootTest(properties = "JWT_SECRET=test-jwt-secret-key-at-least-32-bytes-long-12345")
 @Testcontainers
 @ActiveProfiles("test")
 class RehearsalsApplicationTests {

@@ -17,6 +17,13 @@ public class GlobalExceptionHandler {
 
     private static final String PROBLEM_BASE_URI = "https://rehearsals-app/problems/";
 
+    @ExceptionHandler(ApiProblemException.class)
+    public ProblemDetail handleApiProblem(ApiProblemException ex) {
+        ProblemDetail problem = problem(ex.getStatus(), ex.getTypeSlug(), ex.getTitle(), ex.getCode(), ex.getMessage());
+        ex.getProperties().forEach(problem::setProperty);
+        return problem;
+    }
+
     @ExceptionHandler(NoResourceFoundException.class)
     public ProblemDetail handleNotFound(NoResourceFoundException ex) {
         return problem(HttpStatus.NOT_FOUND, "resource-not-found", "Resource not found", "RESOURCE_NOT_FOUND", "Resource not found.");
