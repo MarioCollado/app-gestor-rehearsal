@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Link } from 'expo-router';
+import { Link, type Href } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
 import { useMutation } from '@tanstack/react-query';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -76,7 +76,7 @@ export default function LoginScreen() {
         )}
       </Pressable>
 
-      <Link href="/(auth)/register" style={styles.link}>
+      <Link href={'/(auth)/register' as Href} style={styles.link}>
         ¿No tienes cuenta? Regístrate
       </Link>
     </View>

@@ -8,7 +8,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const { status } = useSession();
   const segments = useSegments();
   const router = useRouter();
-  const inAuthGroup = segments[0] === '(auth)';
+  const inAuthGroup = (segments as string[])[0] === '(auth)';
 
   useEffect(() => {
     if (status === 'loading') return;
