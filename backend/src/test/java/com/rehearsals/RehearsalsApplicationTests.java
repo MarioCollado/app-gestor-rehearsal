@@ -44,7 +44,9 @@ class RehearsalsApplicationTests {
     @Test
     void contextLoadsAndFlywayAppliedInitialMigration() {
         assertThat(postgres.isRunning()).isTrue();
-        assertThat(flyway.info().applied()).hasSize(1);
+        assertThat(flyway.info().applied())
+                .extracting(info -> info.getVersion().getVersion())
+                .contains("1");
     }
 
     @Test

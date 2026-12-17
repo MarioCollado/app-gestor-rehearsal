@@ -6,7 +6,7 @@
 
 La aplicación sigue una arquitectura de **monolito modular** con separación clara entre frontend móvil y backend REST:
 
-- **Backend:** Java 25 LTS + Spring Boot 4.2.0 (API REST versionada bajo `/api/v1`).
+- **Backend:** Java 21 LTS + Spring Boot 4.2.0 (API REST versionada bajo `/api/v1`).
 - **Base de datos:** PostgreSQL 17 gestionada mediante migraciones versionadas con Flyway.
 - **Aplicación móvil:** React Native + Expo SDK 58 + TypeScript + Expo Router.
 

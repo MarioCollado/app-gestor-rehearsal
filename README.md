@@ -1,6 +1,6 @@
 # Gestor de Ensayos Musicales
 
-Aplicación móvil para organizar grupos musicales, gestionar la disponibilidad de sus integrantes y coordinar ensayos.
+Aplicación móvil para organizar grupos musicales, gestionar la disponibilidad de sus integrantes y coordinar ensayos. El diseño definitivo de referencia (v3) se encuentra en [DOC.txt](DOC.txt).
 
 > **Estado actual:** Hito 1 — Infraestructura y estructura inicial del proyecto.
 
@@ -9,7 +9,7 @@ Aplicación móvil para organizar grupos musicales, gestionar la disponibilidad 
 ## 1. Estructura del repositorio
 
 ```text
-APP_GESTOR_ENSAYOS/
+app-gestor-rehearsal/
 ├── .env.example             # Variables de entorno de ejemplo (sin credenciales reales)
 ├── .gitignore
 ├── README.md
@@ -20,7 +20,7 @@ APP_GESTOR_ENSAYOS/
 │   ├── architecture.md      # Arquitectura modular, reglas DST y roadmap
 │   ├── database.md          # Modelo de datos de referencia
 │   └── api.md               # Contratos REST /api/v1
-├── backend/                 # Java 25 + Spring Boot 4.2.0 + Flyway + Maven Wrapper
+├── backend/                 # Java 21 + Spring Boot 4.2.0 + Flyway + Maven Wrapper
 └── mobile/                  # React Native + Expo SDK 58 + TypeScript + Expo Router
 ```
 
@@ -29,7 +29,7 @@ APP_GESTOR_ENSAYOS/
 ## 2. Requisitos previos (Windows)
 
 - **Docker Desktop** con WSL2 habilitado.
-- **Java JDK 25 LTS** (Eclipse Temurin 25) con `JAVA_HOME` configurado.
+- **Java JDK 21 LTS** (Eclipse Temurin 21) con `JAVA_HOME` configurado.
 - **Node.js 22 LTS** y `npm`.
 - **DBeaver** (opcional, para inspeccionar PostgreSQL).
 - **Git**.
@@ -38,7 +38,7 @@ APP_GESTOR_ENSAYOS/
 
 ## 3. Configuración inicial
 
-1. Copia `.env.example` a `.env` en la raíz del proyecto (si aún no existe) y ajusta la contraseña local si lo deseas:
+1. El archivo `.env` **debe existir** en la raíz del proyecto y contener la contraseña local real de PostgreSQL (copia `.env.example` a `.env` si aún no existe y ajusta `POSTGRES_PASSWORD`):
 
 ```powershell
 Copy-Item .env.example .env

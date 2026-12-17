@@ -27,11 +27,11 @@
     "react": "19.3.0",
     "react-native": "0.88.2",
     "react-native-safe-area-context": "~5.11.1",
-    "react-native-screens": "~4.31.0",
-    "typescript": "~6.0.3"
+    "react-native-screens": "~4.31.0"
   },
   "devDependencies": {
-    "prettier": "^3.4.2"
+    "prettier": "^3.4.2",
+    "typescript": "~6.0.3"
   },
   "private": true
 }
