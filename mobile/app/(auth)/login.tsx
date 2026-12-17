@@ -1,0 +1,101 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Link } from 'expo-router';
+import { Controller, useForm } from 'react-hook-form';
+import { useMutation } from '@tanstack/react-query';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { getApiErrorMessage } from '@/api/errors';
+import { useSession } from '@/features/auth/SessionProvider';
+import { loginSchema, type LoginForm } from '@/features/auth/schemas';
+
+export default function LoginScreen() {
+  const { signIn } = useSession();
+  const form = useForm<LoginForm>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { email: '', password: '' },
+  });
+
+  const mutation = useMutation({
+    mutationFn: (values: LoginForm) => signIn(values.email, values.password),
+  });
+
+  const onSubmit = form.handleSubmit((values) => mutation.mutate(values));
+
+  return (
+    <View style={styles.container}>
+      <Controller
+        control={form.control}
+        name="email"
+        render={({ field, fieldState }) => (
+          <View style={styles.field}>
+            <Text style={styles.label}>Email</Text>
+            <TextInput
+              style={styles.input}
+              autoCapitalize="none"
+              autoComplete="email"
+              keyboardType="email-address"
+              value={field.value}
+              onChangeText={field.onChange}
+              onBlur={field.onBlur}
+            />
+            {fieldState.error ? <Text style={styles.error}>{fieldState.error.message}</Text> : null}
+          </View>
+        )}
+      />
+      <Controller
+        control={form.control}
+        name="password"
+        render={({ field, fieldState }) => (
+          <View style={styles.field}>
+            <Text style={styles.label}>Contraseña</Text>
+            <TextInput
+              style={styles.input}
+              secureTextEntry
+              autoComplete="password"
+              value={field.value}
+              onChangeText={field.onChange}
+              onBlur={field.onBlur}
+            />
+            {fieldState.error ? <Text style={styles.error}>{fieldState.error.message}</Text> : null}
+          </View>
+        )}
+      />
+
+      {mutation.isError ? (
+        <Text style={styles.error}>{getApiErrorMessage(mutation.error)}</Text>
+      ) : null}
+
+      <Pressable
+        style={styles.button}
+        onPress={() => void onSubmit()}
+        disabled={mutation.isPending}
+      >
+        {mutation.isPending ? (
+          <ActivityIndicator color="#fff" />
+        ) : (
+          <Text style={styles.buttonText}>Entrar</Text>
+        )}
+      </Pressable>
+
+      <Link href="/(auth)/register" style={styles.link}>
+        ¿No tienes cuenta? Regístrate
+      </Link>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, padding: 24, gap: 12, backgroundColor: '#ffffff' },
+  field: { gap: 4 },
+  label: { fontSize: 14, color: '#374151' },
+  input: { borderWidth: 1, borderColor: '#d1d5db', borderRadius: 8, padding: 12, fontSize: 16 },
+  error: { color: '#b91c1c', fontSize: 13 },
+  button: {
+    backgroundColor: '#111827',
+    borderRadius: 8,
+    padding: 14,
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  buttonText: { color: '#ffffff', fontSize: 16, fontWeight: '600' },
+  link: { color: '#2563eb', marginTop: 8, textAlign: 'center' },
+});

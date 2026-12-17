@@ -1,24 +1,23 @@
-import { useState } from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
+import { useState } from 'react';
+import { AuthGate } from '@/features/auth/AuthGate';
+import { SessionProvider } from '@/features/auth/SessionProvider';
+import { createQueryClient } from '@/lib/queryClient';
 
 export default function RootLayout() {
-  const [queryClient] = useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            retry: 1,
-          },
-        },
-      }),
-  );
+  const [queryClient] = useState(createQueryClient);
 
   return (
     <QueryClientProvider client={queryClient}>
-      <Stack>
-        <Stack.Screen name="index" options={{ title: 'Gestor de Ensayos' }} />
-      </Stack>
+      <SessionProvider>
+        <AuthGate>
+          <Stack>
+            <Stack.Screen name="index" options={{ title: 'Gestor de Ensayos' }} />
+            <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+          </Stack>
+        </AuthGate>
+      </SessionProvider>
     </QueryClientProvider>
   );
 }
