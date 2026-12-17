@@ -1,0 +1,30 @@
+# Environment files
+.env
+.env.local
+mobile/.env
+mobile/.env.local
+
+# Java / Maven
+backend/target/
+backend/.mvn/timing.properties
+*.log
+*.class
+
+# Node / Expo
+mobile/node_modules/
+mobile/.expo/
+mobile/dist/
+mobile/web-build/
+mobile/*.jks
+mobile/*.p8
+mobile/*.p12
+mobile/*.key
+mobile/*.mobileprovision
+mobile/.metro-health-check*
+
+# IDEs & OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db

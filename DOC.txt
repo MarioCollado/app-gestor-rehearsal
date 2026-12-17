@@ -1,0 +1,609 @@
+
+# Diseño definitivo v3 (sin código)
+
+Este documento sustituye a la v2. Incluye las respuestas a tus siete decisiones y los dos ajustes. Al revisar el modelo he encontrado dos errores de mi versión anterior y un hueco de reglas, que corrijo en la sección 0.
+
+## 0. Cambios respecto a v2
+
+**Correcciones**
+
+1. **Ejemplo DST erróneo.** En v2 escribí que `01:00–02:30` quedaba como `01:00–02:00` en el cambio de primavera. Es incorrecto. El fin `02:30` cae en el hueco, así que se resuelve al instante de la transición (03:00 CEST). El intervalo queda como `01:00 CET – 03:00 CEST`, es decir, una hora real. Ver sección 2.3.
+2. **Regla K superseded.** En v2 un rechazo en un ensayo `CONFIRMED` devolvía el ensayo a `PROPOSED`. Con la decisión 1 esto deja de existir: las respuestas se congelan al confirmar.
+
+**Decisiones cerradas**
+
+| # | Decisión |
+|---|---|
+| 1 | Respuestas congeladas en `CONFIRMED`. Solo cancelación o nueva propuesta. |
+| 2 | La fotografía de participantes se mantiene al modificar fecha u hora. |
+| 3 | Propietario puede eliminar un grupo con borrado lógico (`deleted_at`). |
+| 4 | API expone minutos enteros (`startMinute`, `endMinute`). |
+| 5 | Máximo 20 invitaciones pendientes por grupo, configurable internamente. |
+| 6 | Inicio y fin de propuestas en múltiplos de 15 minutos. |
+| 7 | Rechazo de fechas pasadas en coincidencias y excepciones. Reglas semanales siempre editables. |
+
+**Ajustes**
+
+- **Estado de declaración separado del resultado del algoritmo** (sección 3, contrato de matches).
+- **Cambio de zona horaria** con advertencia obligatoria y confirmación explícita en la API (sección 2.2 y 3.4).
+
+## 1. Modelo de datos definitivo
+
+**Convenciones**
+
+- PK `id UUID` v4, generado en la aplicación.
+- `created_at` y `updated_at` como `TIMESTAMPTZ` en todas las tablas.
+- Enums como `varchar` con restricción `CHECK`. No se usan enums nativos de PostgreSQL, para facilitar las migraciones Flyway.
+- Horas de disponibilidad como `smallint` de minutos desde medianoche (0–1440). No se usa `TIME`.
+- Fechas de disponibilidad como `DATE` en la zona local del usuario.
+- Ensayos como `TIMESTAMPTZ`.
+
+### users
+
+| Columna | Tipo | Restricciones |
+|---|---|---|
+| email | varchar(254) | único, guardado en minúsculas |
+| password_hash | varchar | no nulo |
+| display_name | varchar(60) | no nulo |
+| timezone | varchar(64) | IANA válida (`ZoneId`) |
+| deleted_at | timestamptz | nulo salvo borrado de cuenta (fuera de v1) |
+
+### refresh_tokens
+
+`user_id` FK, `family_id` uuid, `token_hash` único, `expires_at`, `revoked_at`, `replaced_by` uuid nulo. Índices en `user_id` y `family_id`.
+
+### bands
+
+| Columna | Restricciones |
+|---|---|
+| name | no nulo, 1–80 caracteres |
+| timezone | IANA válida; zona de referencia del calendario |
+| min_rehearsal_minutes | default 120; entre 15 y 720; múltiplo de 15 |
+| created_by | FK users |
+| deleted_at | borrado lógico |
+
+### band_members
+
+| Columna | Restricciones |
+|---|---|
+| band_id, user_id | FK; único `(band_id, user_id)` |
+| role | `OWNER`, `ADMIN` o `MEMBER` |
+| status | `ACTIVE`, `LEFT` o `REMOVED` |
+| joined_at, left_at | |
+
+Índice único parcial sobre `band_id` con `role='OWNER' AND status='ACTIVE'`: un único propietario activo. Índice `(user_id, status)` para "mis grupos".
+
+Un grupo borrado lógicamente no admite operaciones, pero sus filas se conservan.
+
+### invitations
+
+| Columna | Restricciones |
+|---|---|
+| band_id, created_by | FK |
+| code_hash | SHA-256, único |
+| status | `PENDING`, `ACCEPTED` o `REVOKED` |
+| expires_at | por defecto creación + 7 días |
+| accepted_by, accepted_at | nulos salvo aceptada |
+
+La caducidad se evalúa con `expires_at`; no existe estado `EXPIRED`. Índice `(band_id, status)`.
+
+### availability_rules
+
+`user_id` FK, `day_of_week` (1–7, ISO), `mode` (`ALL_DAY`, `INTERVALS`, `UNAVAILABLE`). Único `(user_id, day_of_week)`. Ausencia de fila equivale a `UNKNOWN`.
+
+### availability_overrides
+
+`user_id` FK, `date` (fecha local del usuario), `mode`. Único `(user_id, date)`. Tiene prioridad sobre la regla semanal.
+
+### availability_intervals
+
+| Columna | Restricciones |
+|---|---|
+| rule_id | FK nullable, `ON DELETE CASCADE` |
+| override_id | FK nullable, `ON DELETE CASCADE` |
+| start_minute, end_minute | smallint |
+
+- Exactamente uno de `rule_id` y `override_id` informado.
+- `0 <= start_minute < end_minute <= 1440`.
+- Ambos múltiplos de 15.
+- Exclusión sin solapes con `btree_gist` sobre `int4range(start_minute, end_minute)`, separada por tipo de padre. Hay que confirmar que Supabase admite la extensión.
+- Solo existen cuando `mode = INTERVALS`, con al menos uno. Esto no es expresable en la base de datos: lo garantiza el servicio, que reemplaza el día completo en una transacción.
+
+### rehearsals
+
+| Columna | Restricciones |
+|---|---|
+| band_id, created_by | FK |
+| starts_at, ends_at | TIMESTAMPTZ; `ends_at > starts_at`; ambos en múltiplos de 15 min (validado por el servicio) |
+| location, description | opcionales |
+| status | `PROPOSED`, `CONFIRMED` o `CANCELLED` |
+| confirmed_at | solo si `CONFIRMED` |
+| cancelled_at, cancelled_by | solo si `CANCELLED` |
+| version | bloqueo optimista |
+
+Índice `(band_id, starts_at)`.
+
+### rehearsal_responses
+
+| Columna | Restricciones |
+|---|---|
+| rehearsal_id, user_id | FK; único `(rehearsal_id, user_id)` |
+| status | `PENDING`, `ACCEPTED` o `DECLINED` |
+| responded_at | |
+| removed_at | nulo mientras el participante cuenta; se rellena al salir o ser expulsado |
+
+Las filas se crean todas al proponer (fotografía). Índice `(user_id)`.
+
+### notifications
+
+`user_id` FK, `type`, `payload` jsonb, `read_at`. Índice `(user_id, created_at DESC)`.
+
+### push_tokens
+
+`user_id` FK, `token` único, `platform`, `last_seen_at`. Si el token pertenece a otro usuario, se reasigna.
+
+### Cardinalidades
+
+- users N—M bands a través de band_members.
+- bands 1—N invitations, rehearsals, y lo demás de cada grupo.
+- rehearsals 1—N rehearsal_responses.
+- users 1—N availability_rules (máx. 7), availability_overrides, refresh_tokens, notifications, push_tokens.
+- availability_rules y availability_overrides 1—N availability_intervals.
+
+## 2. Reglas de negocio
+
+### 2.1 Roles y permisos
+
+| Acción | OWNER | ADMIN | MEMBER |
+|---|:-:|:-:|:-:|
+| Editar nombre, zona y duración mínima | ✔ | ✔ | |
+| Invitar y revocar invitaciones | ✔ | ✔ | |
+| Expulsar a MEMBER | ✔ | ✔ | |
+| Expulsar a ADMIN u OWNER | | | |
+| Ascender/degradar ADMIN | ✔ | | |
+| Transferir propiedad | ✔ | | |
+| Eliminar grupo | ✔ | | |
+| Proponer, responder, ver calendario | ✔ | ✔ | ✔ |
+| Modificar o cancelar cualquier ensayo | ✔ | ✔ | |
+| Modificar o cancelar ensayo propio | ✔ | ✔ | ✔ |
+| Abandonar grupo | | ✔ | ✔ |
+
+- El OWNER no puede abandonar. Debe transferir primero.
+- Transferir propiedad: en una transacción, el elegido pasa a OWNER y el anterior a ADMIN.
+- Eliminar grupo: solo OWNER y solo si no quedan otros miembros activos. Borrado lógico. Los ensayos abiertos se cancelan.
+- Todos los permisos se comprueban en el backend. El `userId` sale del token.
+
+### 2.2 Disponibilidad
+
+**Resolución de un día local:** excepción > regla semanal > `UNKNOWN`. La excepción sustituye al día completo.
+
+- `ALL_DAY`: desde el inicio del día local hasta el inicio del siguiente. Dura 23, 24 o 25 horas según el cambio horario.
+- `UNAVAILABLE`: explícito. Cuenta como declarado.
+- `UNKNOWN`: no declarado. Nunca se interpreta como libre.
+- `INTERVALS`: lista de intervalos en minutos locales. Se normalizan al guardar (ordenar y fusionar adyacentes). Un solape se rechaza con 400.
+
+**Edición**
+
+- Reglas semanales: editables en cualquier momento.
+- Excepciones: solo para fechas hoy o futuras (en la zona del usuario). Las pasadas existentes se conservan como historial.
+- Guardar un día reemplaza todos sus intervalos en una transacción.
+
+**Cambio de zona horaria del usuario**
+
+- Las reglas y excepciones se conservan en hora local y se reinterpretan en la nueva zona.
+- La API exige confirmación explícita (sección 3.4) con un resumen del impacto: número de reglas y excepciones afectadas.
+- La app muestra la advertencia antes de guardar y pide confirmar.
+
+### 2.3 Conversión de hora local a instante (DST)
+
+Cada extremo de un intervalo se convierte a instante con estas reglas:
+
+- **Hora inexistente (salto de primavera):** cualquier extremo que caiga en el hueco se resuelve al instante de la transición. Un intervalo que se reduce a duración cero se descarta.
+  - Ejemplo Europe/Madrid, 28 de marzo de 2027, la transición es de 02:00 CET a 03:00 CEST.
+  - `01:00–02:30` → `01:00 CET – 03:00 CEST`, una hora real.
+  - `02:00–02:45` → vacío, se descarta.
+  - `02:30–04:00` → `03:00 CEST – 04:00 CEST`.
+- **Hora duplicada (retroceso de otoño):** cualquier extremo en la hora ambigua se resuelve a la primera ocurrencia (offset más temprano). Es conservador.
+  - Ejemplo Europe/Madrid, 31 de octubre de 2027, la hora 02:00–02:59 ocurre dos veces.
+  - `02:30–03:30` → la primera ocurrencia del 02:30 (CEST) y el 03:30 CET. El intervalo cubre las dos pasadas del tramo ambiguo.
+- **La duración mínima se mide en tiempo real transcurrido**, no en horas de pared.
+- **Offsets no enteros:** la zona debe probarse con un cambio de 30 minutos (Australia/Lord_Howe). Los minutos de la API siguen siendo válidos, porque los límites de 15 minutos cubren ese caso.
+
+### 2.4 Cálculo de coincidencias
+
+**Entrada:** grupo, rango `from`/`to` en fechas de la zona del grupo. Máximo 90 días. `from` no puede ser anterior a hoy en la zona del grupo.
+
+**Pasos**
+
+1. Participan solo los miembros `ACTIVE`.
+2. Para cada miembro se resuelven sus fechas locales con un día de margen a cada lado, y se convierten a instantes.
+3. Cada conjunto de instantes se recorta a la ventana del rango.
+4. Se intersectan los conjuntos de los miembros que han declarado (los `UNKNOWN` no entran en la intersección).
+5. Se descartan las franjas menores que `min_rehearsal_minutes`.
+6. Cada franja se asigna al día de la zona del grupo en el que empieza.
+
+**Resultado por día**
+
+- `declaration`: si todos han declarado y, si no, quiénes faltan.
+- `declaredOverlap`: franjas válidas entre los que sí han declarado. Es información de apoyo. Siempre se etiqueta con su alcance.
+- `fullGroupMatch`: solo está disponible si todos han declarado. Es la única coincidencia que puede considerarse del grupo.
+
+**Regla dura:** `fullGroupMatch.available` nunca es `true` si falta alguna declaración.
+
+Los resultados no se persisten. Se calculan bajo demanda.
+
+### 2.5 Propuestas de ensayo
+
+**Crear**
+
+- Cualquier miembro activo.
+- `starts_at` futuro, `ends_at > starts_at`, ambos en múltiplos de 15 minutos.
+- Se crean respuestas `PENDING` para todos los miembros activos en ese momento, incluido el creador. Esa es la fotografía.
+- Se devuelven avisos calculados, sin persistirlos:
+  - `MISSING_DECLARATIONS`: faltan miembros por declarar.
+  - `NO_FULL_MATCH`: la franja no está contenida en `fullGroupMatch`.
+  - `PARTICIPANT_CONFLICT`: algún participante tiene otro ensayo confirmado que se solapa.
+- Los avisos no bloquean la creación.
+
+**Responder**
+
+- Solo participantes sin `removed_at`.
+- Solo si el ensayo está `PROPOSED` y no ha empezado.
+- `ACCEPTED` o `DECLINED`. Puede cambiar su respuesta mientras esté `PROPOSED`.
+- Tras cada respuesta, en una transacción con bloqueo de fila:
+  - Si hay algún `DECLINED`, sigue `PROPOSED`.
+  - Si todas las respuestas no retiradas son `ACCEPTED`, pasa a `CONFIRMED`.
+  - Si no quedan participantes activos, se cancela.
+
+**Congelación**
+
+- En `CONFIRMED` no se puede responder ni cambiar respuestas.
+
+**Modificar**
+
+- Permitido a creador, ADMIN u OWNER, si el ensayo no ha empezado.
+- Ubicación o descripción: se guardan, no reinician respuestas, y se notifica.
+- Fecha u hora: se aplica el cambio, se reinician todas las respuestas a `PENDING`, incluido el creador, y el ensayo vuelve a `PROPOSED` si estaba `CONFIRMED`.
+- La fotografía de participantes no cambia.
+
+**Cancelar**
+
+- Creador, ADMIN u OWNER, desde `PROPOSED` o `CONFIRMED`. Es terminal.
+
+**Salida o expulsión de un miembro**
+
+- Sus respuestas en ensayos `PROPOSED` se marcan con `removed_at`, y se recalcula la confirmación.
+- Si al retirarlo todas las respuestas restantes son `ACCEPTED`, el ensayo pasa a `CONFIRMED` (ver pregunta abierta 2).
+- Los ensayos `CONFIRMED` no cambian. Un participante que sale de un grupo con un ensayo confirmado sigue figurando en él hasta que se cancele.
+- Los miembros nuevos no entran en propuestas abiertas.
+
+**Ensayos caducados**
+
+- Un ensayo `PROPOSED` cuyo inicio ya pasó queda de solo lectura y la UI lo muestra como caducado. No se añade estado.
+
+**Concurrencia**
+
+- Bloqueo pesimista de la fila del ensayo en responder, modificar y cancelar.
+- `version` como segunda barrera. Las peticiones de escritura exigen `If-Match`.
+
+### 2.6 Invitaciones
+
+- Código aleatorio criptográfico de 10 caracteres, base32 Crockford (sin caracteres ambiguos). Unos 50 bits de entropía.
+- Se guarda solo `SHA-256(código)`. No se usa un hash lento, porque el código tiene alta entropía y debe poder buscarse por índice.
+- El código se muestra una sola vez al crearlo. Para obtener otro, se revoca y se crea.
+- Máximo 20 invitaciones `PENDING` por grupo (configurable).
+- Caducidad por defecto de 7 días.
+- Canje atómico: `UPDATE ... WHERE status='PENDING' AND expires_at > now()`. Si no afecta a ninguna fila, la respuesta es la misma para código inválido, caducado o usado.
+- Limitación de intentos de canje por usuario y por IP.
+- Si el usuario ya es miembro activo, se rechaza.
+- Canjear reactiva la fila existente si el usuario estuvo antes en el grupo.
+
+### 2.7 Autenticación
+
+- Access token JWT de 15 minutos.
+- Refresh token opaco, aleatorio, guardado hasheado, de un solo uso. Cada uso devuelve uno nuevo de la misma familia.
+- Reutilización de un refresh ya usado: se revoca toda la familia.
+- Logout revoca la familia actual.
+- Hash de contraseña con algoritmo adaptativo. La elección entre `argon2id` y `bcrypt` se confirma durante la fase de auth.
+- Verificación de email y recuperación de contraseña: fuera de la v1, obligatorias antes de publicar.
+
+## 3. Contratos de API
+
+### 3.1 Convenciones
+
+- Base `/api/v1`. JSON en `camelCase`.
+- Fechas locales: `YYYY-MM-DD`. Instantes: ISO-8601 con offset (`2027-01-11T18:00:00+01:00`).
+- Horas de disponibilidad: minutos enteros desde medianoche. `1440` es el fin del día.
+- Errores en `application/problem+json` con un campo `code` estable, por ejemplo `OVERLAPPING_INTERVALS`, `RECURRENCE_PAST_DATE`, `REHEARSAL_NOT_PROPOSED`, `INVITATION_INVALID`, `TIMEZONE_CHANGE_NOT_ACKNOWLEDGED`, `FORBIDDEN_ROLE`.
+- Escrituras con `If-Match` en recursos versionados.
+- Autenticación con `Authorization: Bearer`.
+
+### 3.2 Endpoints principales
+
+| Método y ruta | Descripción | Permiso |
+|---|---|---|
+| POST `/auth/register` | Registro | público |
+| POST `/auth/login` | Login, devuelve access y refresh | público |
+| POST `/auth/refresh` | Rotación de refresh | público con refresh |
+| POST `/auth/logout` | Revoca la familia | autenticado |
+| GET `/users/me` | Perfil | autenticado |
+| PATCH `/users/me` | Nombre, zona horaria | autenticado |
+| POST `/bands` | Crear grupo | autenticado |
+| GET `/bands` | Mis grupos | autenticado |
+| GET `/bands/{id}` | Detalle | miembro activo |
+| PATCH `/bands/{id}` | Nombre, zona, duración mínima | ADMIN+ |
+| DELETE `/bands/{id}` | Borrado lógico | OWNER |
+| GET `/bands/{id}/members` | Lista de miembros | miembro activo |
+| PATCH `/bands/{id}/members/{userId}` | Cambiar rol ADMIN/MEMBER | OWNER |
+| POST `/bands/{id}/ownership-transfer` | Transferir propiedad | OWNER |
+| DELETE `/bands/{id}/members/{userId}` | Expulsar | ADMIN+ |
+| DELETE `/bands/{id}/membership` | Abandonar (uno mismo) | ADMIN y MEMBER |
+| POST `/bands/{id}/invitations` | Crear invitación (devuelve código una vez) | ADMIN+ |
+| GET `/bands/{id}/invitations` | Listar sin códigos | ADMIN+ |
+| DELETE `/bands/{id}/invitations/{invId}` | Revocar | ADMIN+ |
+| POST `/invitations/redeem` | Canjear código | autenticado |
+| GET `/availability/rules` | Reglas semanales | propio |
+| PUT `/availability/rules/{dayOfWeek}` | Reemplazar regla de un día | propio |
+| GET `/availability/overrides?from&to` | Excepciones en rango | propio |
+| PUT `/availability/overrides/{date}` | Reemplazar excepción | propio, fecha no pasada |
+| DELETE `/availability/overrides/{date}` | Eliminar excepción | propio, fecha no pasada |
+| GET `/bands/{id}/availability/matches?from&to` | Coincidencias por día | miembro activo |
+| GET `/bands/{id}/calendar?from&to` | Vista agregada: coincidencias, declaraciones y ensayos | miembro activo |
+| POST `/bands/{id}/rehearsals` | Crear propuesta | miembro activo |
+| GET `/bands/{id}/rehearsals?from&to` | Ensayos en rango | miembro activo |
+| GET `/rehearsals/{id}` | Detalle con respuestas | miembro del grupo |
+| PATCH `/rehearsals/{id}` | Modificar (requiere `If-Match`) | creador, ADMIN+ |
+| POST `/rehearsals/{id}/cancel` | Cancelar | creador, ADMIN+ |
+| PUT `/rehearsals/{id}/responses/me` | Responder | participante |
+| GET `/notifications` | Lista propia | propio |
+| POST `/notifications/{id}/read` | Marcar como leída | propio |
+
+El calendario agrega matches y ensayos, para que el móvil haga una sola petición por pantalla.
+
+### 3.3 Contrato de coincidencias (ambigüedad resuelta)
+
+Cada día separa tres cosas: **quién ha declarado**, **qué franjas son del grupo completo** y **qué franjas comparten quienes han declarado**.
+
+Ejemplo, grupo de cuatro miembros, día con una declaración pendiente:
+
+```json
+{
+  "bandId": "7c1f0b2e-3d4a-4b6e-9f11-2a8e5c9d0a01",
+  "timezone": "Europe/Madrid",
+  "from": "2027-01-11",
+  "to": "2027-01-12",
+  "minRehearsalMinutes": 120,
+  "days": [
+    {
+      "date": "2027-01-11",
+      "declaration": {
+        "complete": false,
+        "declaredCount": 3,
+        "memberCount": 4,
+        "missingMembers": [
+          { "userId": "3a9e2c1d-1111-4f00-8a00-000000000001", "displayName": "Lucía" }
+        ]
+      },
+      "fullGroupMatch": {
+        "available": false,
+        "windows": []
+      },
+      "declaredOverlap": {
+        "scope": "DECLARED_MEMBERS",
+        "windows": [
+          {
+            "startsAt": "2027-01-11T18:00:00+01:00",
+            "endsAt": "2027-01-11T21:00:00+01:00",
+            "durationMinutes": 180
+          }
+        ]
+      }
+    },
+    {
+      "date": "2027-01-12",
+      "declaration": {
+        "complete": true,
+        "declaredCount": 4,
+        "memberCount": 4,
+        "missingMembers": []
+      },
+      "fullGroupMatch": {
+        "available": true,
+        "windows": [
+          {
+            "startsAt": "2027-01-12T19:00:00+01:00",
+            "endsAt": "2027-01-12T21:00:00+01:00",
+            "durationMinutes": 120
+          }
+        ]
+      },
+      "declaredOverlap": {
+        "scope": "DECLARED_MEMBERS",
+        "windows": [
+          {
+            "startsAt": "2027-01-12T19:00:00+01:00",
+            "endsAt": "2027-01-12T21:00:00+01:00",
+            "durationMinutes": 120
+          }
+        ]
+      }
+    }
+  ]
+}
+```
+
+- `fullGroupMatch.available` es `true` solo si `declaration.complete` es `true` y hay franjas.
+- `declaredOverlap` siempre lleva `scope`, para que la UI no lo confunda con coincidencia de grupo.
+- Un integrante con `UNAVAILABLE` cuenta como declarado y vacía la intersección.
+- Las franjas se devuelven sin partir. El móvil las trocea en medianoche solo para mostrarlas.
+
+### 3.4 Cambio de zona horaria con confirmación
+
+Petición sin confirmar:
+
+```http
+PATCH /api/v1/users/me
+{ "timezone": "America/New_York" }
+```
+
+Respuesta si hay reglas o excepciones afectadas:
+
+```json
+HTTP 409
+{
+  "type": "https://rehearsals-app/problems/timezone-change-not-acknowledged",
+  "code": "TIMEZONE_CHANGE_NOT_ACKNOWLEDGED",
+  "title": "Cambio de zona horaria requiere confirmación",
+  "impact": {
+    "oldTimezone": "Europe/Madrid",
+    "newTimezone": "America/New_York",
+    "affectedWeeklyRules": 4,
+    "affectedOverrides": 2
+  }
+}
+```
+
+Petición confirmada:
+
+```http
+PATCH /api/v1/users/me
+{
+  "timezone": "America/New_York",
+  "acknowledgeTimezoneReinterpretation": true
+}
+```
+
+La app muestra el `impact` como advertencia y solo envía la confirmación tras la aceptación del usuario.
+
+### 3.5 Propuesta de ensayo
+
+Petición:
+
+```http
+POST /api/v1/bands/{bandId}/rehearsals
+{
+  "startsAt": "2027-01-12T19:00:00+01:00",
+  "endsAt": "2027-01-12T21:00:00+01:00",
+  "location": "Sala Norte",
+  "description": "Repaso del setlist"
+}
+```
+
+Respuesta `201`:
+
+```json
+{
+  "id": "e5b4c3d2-2222-4f00-8a00-000000000002",
+  "status": "PROPOSED",
+  "version": 1,
+  "startsAt": "2027-01-12T19:00:00+01:00",
+  "endsAt": "2027-01-12T21:00:00+01:00",
+  "participants": [
+    { "userId": "…-0001", "displayName": "Lucía", "response": "PENDING" },
+    { "userId": "…-0002", "displayName": "Mario", "response": "PENDING" }
+  ],
+  "warnings": [
+    { "code": "NO_FULL_MATCH", "message": "La franja no está incluida en la disponibilidad común completa del grupo." }
+  ]
+}
+```
+
+Los `warnings` se calculan en el momento y no se almacenan.
+
+Responder:
+
+```http
+PUT /api/v1/rehearsals/{id}/responses/me
+{ "status": "ACCEPTED" }
+```
+
+Si el ensayo está `CONFIRMED`, la respuesta es `409` con `REHEARSAL_NOT_PROPOSED`.
+
+## 4. Flujos principales
+
+**Registro e inicio de sesión.** Registro con email, contraseña, nombre y zona IANA. Login devuelve access y refresh. El refresh se guarda en SecureStore.
+
+**Crear grupo.** El creador queda como OWNER activo. La zona del grupo se fija en la creación y puede cambiarse después por ADMIN.
+
+**Invitar y unirse.** ADMIN u OWNER crea una invitación y ve el código una sola vez. El invitado lo introduce en la app. El backend lo canjea de forma atómica y crea o reactiva su fila en `band_members`.
+
+**Declarar disponibilidad.**
+
+1. Reglas semanales: por día, `mode` y, si procede, intervalos.
+2. Excepciones: por fecha, `mode` y, si procede, intervalos.
+3. Cada guardado reemplaza el día completo en una transacción.
+4. Cambio de zona: advertencia y confirmación (3.4).
+
+**Consultar coincidencias.** Petición de un rango de hasta 90 días. Respuesta con declaraciones, coincidencia completa y solape de declarados por día.
+
+**Proponer, responder y confirmar.**
+
+1. Un miembro propone un ensayo. Se crean las respuestas `PENDING` (fotografía).
+2. Cada participante responde mientras esté `PROPOSED`.
+3. Si todos aceptan → `CONFIRMED` con notificación a todos. Se congela.
+4. Si alguien rechaza → sigue `PROPOSED`. Creador o admin puede modificar o cancelar.
+
+**Modificar un ensayo.**
+
+- Ubicación o descripción: se guarda y se notifica.
+- Fecha u hora: reinicia respuestas a `PENDING` y el ensayo vuelve a `PROPOSED`.
+
+**Salir del grupo.** Sin ensayos bloqueados en su nombre: se marcan sus respuestas con `removed_at` y se recalculan las propuestas abiertas.
+
+**Transferir propiedad.** En una transacción, el elegido pasa a OWNER y el anterior a ADMIN.
+
+**Eliminar grupo.** Solo OWNER y solo con un único miembro activo. Borrado lógico y cancelación de ensayos abiertos.
+
+## 5. Estrategia de pruebas
+
+### 5.1 Algoritmo de disponibilidad y tiempo (núcleo, sin Spring)
+
+- **Resolución de prioridades:** excepción sustituye a regla, regla a `UNKNOWN`, `UNAVAILABLE` ≠ `UNKNOWN`.
+- **Normalización de intervalos:** orden, fusión de adyacentes, rechazo de solapes, rechazo de `end <= start` y de valores fuera de 0–1440 o no múltiplos de 15.
+- **Conversión DST:** tabla de casos explícitos con valores esperados escritos a mano, no calculados con la misma librería que se prueba:
+  - Europe/Madrid, primavera 2027 (28 de marzo): extremo en el hueco, intervalo que se reduce a cero, intervalo que empieza antes y termina en el hueco, intervalo que empieza en el hueco.
+  - Europe/Madrid, otoño 2027 (31 de octubre): extremo en la hora duplicada, intervalo que abarca el solape completo, intervalo que empieza en la primera pasada.
+  - Australia/Lord_Howe: cambio de 30 minutos, hueco de 02:00 a 02:30 en primavera.
+  - Zona del hemisferio sur (p. ej. America/Santiago), que invierte los meses de cambio.
+  - Día `ALL_DAY` de 23, 24 y 25 horas.
+- **Duración mínima:** medida en tiempo real, con un caso de 120 minutos que atraviesa un cambio de hora.
+
+### 5.2 Algoritmo de coincidencias
+
+- **Pruebas basadas en propiedades** (por ejemplo jqwik): generar conjuntos aleatorios de disponibilidad y comparar la intersección calculada contra un oráculo de fuerza bruta que muestrea minuto a minuto en un rango pequeño. Las mismas entradas deben dar el mismo resultado.
+- **Invariante:** ninguna franja en `fullGroupMatch` existe si `declaration.complete` es `false`.
+- **Invariante:** `declaredOverlap` nunca incluye a los `UNKNOWN`.
+- **Invariante:** los resultados no dependen del orden de los miembros.
+- **Casos de integración:** grupos con zonas distintas (Madrid y Nueva York), miembro con cambio de zona entre consultas, rango que cruza un cambio horario.
+- **Límites:** rango de 90 días aceptado, 91 rechazado, fechas pasadas rechazadas.
+
+### 5.3 Persistencia y transacciones (Testcontainers con PostgreSQL 17)
+
+- **Restricciones:** solapes rechazados por la exclusión, un solo OWNER activo, unicidad de invitaciones, `CHECK` de coherencia de `confirmed_at` y `cancelled_at`.
+- **Cascadas:** borrar una regla elimina sus intervalos.
+- **Concurrencia:** dos respuestas simultáneas sobre el mismo ensayo dejan `CONFIRMED` correctamente. Dos canjes del mismo código: solo uno gana.
+- **Versionado:** escritura con `If-Match` obsoleto → `409`.
+- **Migraciones:** Flyway aplica todo desde cero en cada ejecución de tests.
+
+### 5.4 API
+
+- Tests de contrato contra el OpenAPI generado.
+- Permisos: matriz de roles × endpoints, incluyendo intentos de acceso a grupos ajenos con IDs válidos.
+- Autenticación: refresh reutilizado revoca la familia.
+- Invitaciones: código inválido, caducado y usado devuelven la misma respuesta.
+
+### 5.5 Frontend
+
+- Formateo de minutos a `HH:mm` y de `1440` a `24:00` solo en la vista.
+- Advertencia y confirmación de cambio de zona horaria antes de guardar.
+- Avisos de `NO_FULL_MATCH` y `MISSING_DECLARATIONS` en la creación de propuestas.
+- Propuestas caducadas en solo lectura.
+
+## 6. Decisiones finales confirmadas por el usuario
+
+Las dos decisiones que figuraban como pendientes en la versión original quedan cerradas:
+
+1. **Modificar la fecha u hora de un ensayo `CONFIRMED`:** se permite al creador, ADMIN u OWNER si el ensayo no ha empezado. El cambio reinicia todas las respuestas a `PENDING`, incluido el creador, y devuelve el ensayo a `PROPOSED`. Se mantiene la fotografía original de participantes.
+2. **Salida o expulsión de un miembro:** se marca su respuesta con `removed_at` en las propuestas abiertas y se recalcula la confirmación. Si todas las respuestas restantes son `ACCEPTED`, el ensayo pasa automáticamente a `CONFIRMED`.
+
+Estas decisiones prevalecen sobre cualquier texto anterior que las presente como preguntas abiertas.
