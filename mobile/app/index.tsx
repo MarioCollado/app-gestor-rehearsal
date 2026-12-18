@@ -25,6 +25,9 @@ export default function HomeScreen() {
       <Link href={'/bands' as Href} style={styles.link}>
         Mis grupos
       </Link>
+      <Link href={'/availability' as Href} style={styles.link}>
+        Mi disponibilidad
+      </Link>
       <Pressable style={styles.button} onPress={() => void signOut()}>
         <Text style={styles.buttonText}>Cerrar sesión</Text>
       </Pressable>

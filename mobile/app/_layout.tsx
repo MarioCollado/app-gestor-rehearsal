@@ -16,6 +16,7 @@ export default function RootLayout() {
             <Stack.Screen name="index" options={{ title: 'Gestor de Ensayos' }} />
             <Stack.Screen name="(auth)" options={{ headerShown: false }} />
             <Stack.Screen name="bands" options={{ headerShown: false }} />
+            <Stack.Screen name="availability" options={{ title: 'Mi disponibilidad' }} />
           </Stack>
         </AuthGate>
       </SessionProvider>

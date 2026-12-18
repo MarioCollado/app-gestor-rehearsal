@@ -96,6 +96,12 @@ export default function BandDetailScreen() {
     <View style={styles.container}>
       <Text style={styles.title}>{band.data.name}</Text>
       <Text style={styles.meta}>Zona horaria: {band.data.timezone}</Text>
+      <Pressable
+        style={styles.secondaryButton}
+        onPress={() => router.push(`/bands/${id}/calendar` as Href)}
+      >
+        <Text style={styles.secondaryButtonText}>Ver calendario</Text>
+      </Pressable>
 
       {canInvite ? (
         <View style={styles.section}>
