@@ -3,6 +3,7 @@ package com.rehearsals.bands.service;
 import com.rehearsals.bands.api.BandResponse;
 import com.rehearsals.bands.api.CreateBandRequest;
 import com.rehearsals.bands.api.MemberResponse;
+import com.rehearsals.bands.api.UpdateBandRequest;
 import com.rehearsals.bands.domain.Band;
 import com.rehearsals.bands.domain.BandMember;
 import com.rehearsals.bands.domain.BandRole;
