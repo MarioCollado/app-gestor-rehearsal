@@ -9,8 +9,10 @@ import com.rehearsals.users.service.TimezoneImpactProvider.TimezoneImpact;
 import java.time.DateTimeException;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.util.Collection;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -72,6 +74,12 @@ public class UserService {
 
         user.updateProfile(nextDisplayName, nextTimezone, Instant.now());
         return toResponse(user);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<UUID, UserProfileResponse> getProfiles(Collection<UUID> userIds) {
+        return userRepository.findAllByIdInAndDeletedAtIsNull(userIds).stream()
+                .collect(Collectors.toMap(User::getId, UserService::toResponse));
     }
 
     public static void validateTimezone(String timezone) {

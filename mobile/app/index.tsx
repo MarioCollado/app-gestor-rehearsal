@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { Link, type Href } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { getApiErrorMessage } from '@/api/errors';
 import { getMe } from '@/features/auth/authApi';
@@ -21,6 +22,9 @@ export default function HomeScreen() {
           <Text style={styles.text}>Zona horaria: {profile.data.timezone}</Text>
         </View>
       ) : null}
+      <Link href={'/bands' as Href} style={styles.link}>
+        Mis grupos
+      </Link>
       <Pressable style={styles.button} onPress={() => void signOut()}>
         <Text style={styles.buttonText}>Cerrar sesión</Text>
       </Pressable>
@@ -30,6 +34,7 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 24, gap: 16, backgroundColor: '#ffffff' },
+  link: { color: '#2563eb', fontSize: 16, textAlign: 'center' },
   card: { gap: 6, padding: 16, borderRadius: 12, borderWidth: 1, borderColor: '#e5e7eb' },
   title: { fontSize: 20, fontWeight: '700', color: '#111827' },
   text: { fontSize: 14, color: '#374151' },

@@ -1,0 +1,152 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useState } from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  Share,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { getApiErrorMessage } from '@/api/errors';
+import { createInvitation, getBand, leaveBand, listMembers } from '@/features/bands/bandsApi';
+import type { CreatedInvitation } from '@/features/bands/types';
+
+export default function BandDetailScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [invitation, setInvitation] = useState<CreatedInvitation | null>(null);
+
+  const band = useQuery({ queryKey: ['bands', id], queryFn: () => getBand(id) });
+  const members = useQuery({ queryKey: ['bands', id, 'members'], queryFn: () => listMembers(id) });
+
+  const canInvite = band.data?.role === 'OWNER' || band.data?.role === 'ADMIN';
+
+  const inviteMutation = useMutation({
+    mutationFn: () => createInvitation(id),
+    onSuccess: (created) => setInvitation(created),
+  });
+
+  const leaveMutation = useMutation({
+    mutationFn: () => leaveBand(id),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['bands'] });
+      router.replace('/bands' as Href);
+    },
+  });
+
+  if (band.isPending) {
+    return <ActivityIndicator style={styles.center} />;
+  }
+
+  if (band.isError) {
+    return <Text style={styles.error}>{getApiErrorMessage(band.error)}</Text>;
+  }
+
+  return (
+    <View style={styles.container}>
+      <Text style={styles.title}>{band.data.name}</Text>
+      <Text style={styles.meta}>Zona horaria: {band.data.timezone}</Text>
+
+      {canInvite ? (
+        <View style={styles.section}>
+          <Pressable
+            style={styles.button}
+            onPress={() => inviteMutation.mutate()}
+            disabled={inviteMutation.isPending}
+          >
+            <Text style={styles.buttonText}>Generar invitación</Text>
+          </Pressable>
+          {inviteMutation.isError ? (
+            <Text style={styles.error}>{getApiErrorMessage(inviteMutation.error)}</Text>
+          ) : null}
+          {invitation ? (
+            <View style={styles.inviteBox}>
+              <Text style={styles.inviteCode}>{invitation.code}</Text>
+              <Text style={styles.meta}>
+                Caduca: {new Date(invitation.expiresAt).toLocaleString()}
+              </Text>
+              <Text style={styles.meta}>
+                Este código solo se muestra una vez. Compártelo ahora.
+              </Text>
+              <Pressable
+                style={styles.secondaryButton}
+                onPress={() =>
+                  void Share.share({
+                    message: `Únete a ${band.data.name} con el código ${invitation.code}`,
+                  })
+                }
+              >
+                <Text style={styles.secondaryButtonText}>Compartir</Text>
+              </Pressable>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+
+      <Text style={styles.sectionTitle}>Miembros</Text>
+      {members.isError ? (
+        <Text style={styles.error}>{getApiErrorMessage(members.error)}</Text>
+      ) : null}
+      <FlatList
+        data={members.data}
+        keyExtractor={(member) => member.userId}
+        renderItem={({ item }) => (
+          <View style={styles.member}>
+            <Text style={styles.memberName}>{item.displayName}</Text>
+            <Text style={styles.meta}>
+              {item.role === 'OWNER' ? 'Propietario' : item.role === 'ADMIN' ? 'Admin' : 'Miembro'}
+            </Text>
+          </View>
+        )}
+      />
+
+      {band.data.role !== 'OWNER' ? (
+        <Pressable
+          style={styles.dangerButton}
+          onPress={() => leaveMutation.mutate()}
+          disabled={leaveMutation.isPending}
+        >
+          <Text style={styles.buttonText}>Salir del grupo</Text>
+        </Pressable>
+      ) : null}
+      {leaveMutation.isError ? (
+        <Text style={styles.error}>{getApiErrorMessage(leaveMutation.error)}</Text>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, padding: 20, gap: 10, backgroundColor: '#ffffff' },
+  center: { flex: 1 },
+  title: { fontSize: 22, fontWeight: '700', color: '#111827' },
+  meta: { fontSize: 13, color: '#6b7280' },
+  section: { gap: 8, marginTop: 8 },
+  sectionTitle: { fontSize: 16, fontWeight: '600', marginTop: 12, color: '#111827' },
+  error: { color: '#b91c1c', fontSize: 13 },
+  button: { backgroundColor: '#111827', borderRadius: 8, padding: 14, alignItems: 'center' },
+  buttonText: { color: '#ffffff', fontSize: 16, fontWeight: '600' },
+  secondaryButton: {
+    borderWidth: 1,
+    borderColor: '#111827',
+    borderRadius: 8,
+    padding: 10,
+    alignItems: 'center',
+  },
+  secondaryButtonText: { color: '#111827', fontWeight: '600' },
+  dangerButton: {
+    backgroundColor: '#b91c1c',
+    borderRadius: 8,
+    padding: 14,
+    alignItems: 'center',
+    marginTop: 12,
+  },
+  inviteBox: { borderWidth: 1, borderColor: '#d1d5db', borderRadius: 8, padding: 12, gap: 6 },
+  inviteCode: { fontSize: 22, fontWeight: '700', letterSpacing: 2, color: '#111827' },
+  member: { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#e5e7eb' },
+  memberName: { fontSize: 16, color: '#111827' },
+});

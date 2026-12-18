@@ -65,3 +65,18 @@ Decisiones de la fase 2A:
 - Ningún código de las fases 3 a 10 (grupos, invitaciones, disponibilidad, coincidencias, ensayos, calendario, notificaciones, CI/CD).
 - Verificación de email y recuperación de contraseña (antes de publicar, fuera de la v1).
 - Notificaciones push.
+
+
+## Fase 3A — grupos e invitaciones (en curso)
+
+Implementado en backend y móvil (rama `dev`):
+
+- Migración `V3__bands_and_invitations.sql`: `bands`, `band_members` (roles OWNER/ADMIN/MEMBER, un solo OWNER activo por grupo), `invitations` (código guardado como SHA-256, caducidad 7 días, máximo 20 pendientes por grupo).
+- Endpoints: `POST/GET /api/v1/bands`, `GET /api/v1/bands/{id}`, `GET /api/v1/bands/{id}/members`, `POST /api/v1/bands/{id}/leave`, `POST /api/v1/bands/{id}/invitations`, `POST /api/v1/invitations/accept`.
+- Canje de invitación: comprobación de membresía antes de consumir y consumo atómico (`UPDATE ... WHERE status = PENDING AND expires_at > now`).
+- No miembros reciben 404 `BAND_NOT_FOUND`; acciones de admin sin rol suficiente reciben 403 `FORBIDDEN_ROLE`.
+- Móvil: lista de grupos, crear, unirse con código, detalle con miembros, generación y compartir de invitación, salir del grupo.
+
+Pendiente en 3B: editar grupo, expulsar miembros, cambiar roles, transferir propiedad, y tests de concurrencia del canje.
+
+Verificación: `tsc`, `eslint` y `prettier` en móvil OK. Backend no compilado en el sandbox (sin acceso a Maven Central); requiere `.\mvnw.cmd clean test` en Windows.
