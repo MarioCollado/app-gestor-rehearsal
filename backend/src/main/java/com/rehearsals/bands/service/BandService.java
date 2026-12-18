@@ -10,6 +10,7 @@ import com.rehearsals.bands.domain.BandRole;
 import com.rehearsals.bands.domain.MembershipStatus;
 import com.rehearsals.bands.repository.BandMemberRepository;
 import com.rehearsals.bands.repository.BandRepository;
+import com.rehearsals.bands.event.MemberLeftBand;
 import com.rehearsals.common.error.ApiProblemException;
 import com.rehearsals.users.api.UserProfileResponse;
 import com.rehearsals.users.service.UserService;
@@ -18,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,16 +32,19 @@ public class BandService {
     private final BandMemberRepository memberRepository;
     private final BandAccess bandAccess;
     private final UserService userService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public BandService(
             BandRepository bandRepository,
             BandMemberRepository memberRepository,
             BandAccess bandAccess,
-            UserService userService) {
+            UserService userService,
+            ApplicationEventPublisher eventPublisher) {
         this.bandRepository = bandRepository;
         this.memberRepository = memberRepository;
         this.bandAccess = bandAccess;
         this.userService = userService;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -109,6 +114,7 @@ public class BandService {
                     "The owner must transfer ownership before leaving the band.");
         }
         membership.leave(Instant.now());
+        eventPublisher.publishEvent(new MemberLeftBand(bandId, userId));
     }
 
     @Transactional
@@ -206,6 +212,7 @@ public class BandService {
                     "Solo se puede expulsar a miembros con rol MEMBER.");
         }
         target.remove(Instant.now());
+        eventPublisher.publishEvent(new MemberLeftBand(bandId, targetId));
     }
 
     private BandMember findActiveMember(UUID bandId, UUID userId) {
