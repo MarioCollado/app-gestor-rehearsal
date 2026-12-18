@@ -12,6 +12,8 @@ import {
   View,
 } from 'react-native';
 import { getApiErrorMessage } from '@/api/errors';
+import { listRehearsals } from '@/features/rehearsals/rehearsalsApi';
+import { formatTime } from '@/lib/dates';
 import {
   changeMemberRole,
   createInvitation,
@@ -31,6 +33,15 @@ export default function BandDetailScreen() {
 
   const band = useQuery({ queryKey: ['bands', id], queryFn: () => getBand(id) });
   const members = useQuery({ queryKey: ['bands', id, 'members'], queryFn: () => listMembers(id) });
+
+  const today = new Date();
+  const in30 = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 30);
+  const toIso = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const rehearsals = useQuery({
+    queryKey: ['rehearsals', id],
+    queryFn: () => listRehearsals(id, toIso(today), toIso(in30)),
+  });
 
   const canInvite = band.data?.role === 'OWNER' || band.data?.role === 'ADMIN';
   const isOwner = band.data?.role === 'OWNER';
@@ -102,6 +113,48 @@ export default function BandDetailScreen() {
       >
         <Text style={styles.secondaryButtonText}>Ver calendario</Text>
       </Pressable>
+      <Pressable
+        style={styles.secondaryButton}
+        onPress={() => router.push(`/bands/${id}/propose` as Href)}
+      >
+        <Text style={styles.secondaryButtonText}>Proponer ensayo</Text>
+      </Pressable>
+
+      <Text style={styles.sectionTitle}>Próximos ensayos</Text>
+      {rehearsals.isError ? (
+        <Text style={styles.error}>{getApiErrorMessage(rehearsals.error)}</Text>
+      ) : null}
+      {rehearsals.data?.length === 0 ? (
+        <Text style={styles.meta}>Todavía no hay ensayos en los próximos 30 días.</Text>
+      ) : null}
+      {rehearsals.data?.map((r) => (
+        <Pressable
+          key={r.id}
+          style={styles.participant}
+          onPress={() => router.push(`/bands/${id}/rehearsal/${r.id}` as Href)}
+        >
+          <Text style={styles.memberName}>
+            {new Date(r.startsAt).toLocaleDateString('es-ES', {
+              weekday: 'short',
+              day: 'numeric',
+              month: 'short',
+            })}{' '}
+            {formatTime(r.startsAt)}–{formatTime(r.endsAt)}
+          </Text>
+          <Text style={styles.meta}>
+            {r.status === 'CONFIRMED'
+              ? 'Confirmado'
+              : r.status === 'CANCELLED'
+                ? 'Cancelado'
+                : r.expired
+                  ? 'Caducado'
+                  : 'Propuesto'}
+            {r.myResponse
+              ? ` · tú: ${r.myResponse === 'ACCEPTED' ? 'aceptas' : r.myResponse === 'DECLINED' ? 'no puedes' : 'pendiente'}`
+              : ''}
+          </Text>
+        </Pressable>
+      ))}
 
       {canInvite ? (
         <View style={styles.section}>
@@ -178,7 +231,8 @@ const styles = StyleSheet.create({
   title: { fontSize: 22, fontWeight: '700', color: '#111827' },
   meta: { fontSize: 13, color: '#6b7280' },
   section: { gap: 8, marginTop: 8 },
-  sectionTitle: { fontSize: 16, fontWeight: '600', marginTop: 12, color: '#111827' },
+  sectionTitle: { fontSize: 16, fontWeight: '600', marginTop: 16, color: '#111827' },
+  participant: { paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#e5e7eb' },
   error: { color: '#b91c1c', fontSize: 13 },
   button: { backgroundColor: '#111827', borderRadius: 8, padding: 14, alignItems: 'center' },
   buttonText: { color: '#ffffff', fontSize: 16, fontWeight: '600' },

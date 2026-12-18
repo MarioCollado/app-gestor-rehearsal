@@ -1,0 +1,163 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { getApiErrorMessage } from '@/api/errors';
+import { useSession } from '@/features/auth/SessionProvider';
+import {
+  cancelRehearsal,
+  getRehearsal,
+  respondRehearsal,
+} from '@/features/rehearsals/rehearsalsApi';
+import { formatTime } from '@/lib/dates';
+
+const STATUS_LABEL = {
+  PROPOSED: 'Propuesto',
+  CONFIRMED: 'Confirmado',
+  CANCELLED: 'Cancelado',
+} as const;
+const RESPONSE_LABEL = { PENDING: 'Pendiente', ACCEPTED: 'Acepta', DECLINED: 'No puede' } as const;
+
+export default function RehearsalDetailScreen() {
+  const { id, rid } = useLocalSearchParams<{ id: string; rid: string }>();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { user } = useSession();
+
+  const rehearsal = useQuery({
+    queryKey: ['rehearsals', id, rid],
+    queryFn: () => getRehearsal(rid),
+  });
+
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ['rehearsals', id] });
+
+  const respond = useMutation({
+    mutationFn: (status: 'ACCEPTED' | 'DECLINED') => respondRehearsal(rid, status),
+    onSuccess: refresh,
+    onError: (error) => Alert.alert('No se pudo responder', getApiErrorMessage(error)),
+  });
+
+  const cancel = useMutation({
+    mutationFn: () => cancelRehearsal(rid),
+    onSuccess: async () => {
+      await refresh();
+      router.back();
+    },
+    onError: (error) => Alert.alert('No se pudo cancelar', getApiErrorMessage(error)),
+  });
+
+  if (rehearsal.isPending) {
+    return <ActivityIndicator style={styles.center} />;
+  }
+  if (rehearsal.isError) {
+    return <Text style={styles.error}>{getApiErrorMessage(rehearsal.error)}</Text>;
+  }
+
+  const data = rehearsal.data;
+  const me = data.participants.find((p) => p.userId === user?.id && !p.removed);
+  const canRespond = data.status === 'PROPOSED' && !data.expired && !!me;
+  const day = new Date(data.startsAt).toLocaleDateString('es-ES', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+
+  return (
+    <ScrollView contentContainerStyle={styles.container}>
+      <Text style={styles.title}>{day}</Text>
+      <Text style={styles.meta}>
+        {formatTime(data.startsAt)} – {formatTime(data.endsAt)} · {STATUS_LABEL[data.status]}
+        {data.expired ? ' · caducado' : ''}
+      </Text>
+      {data.location ? <Text style={styles.text}>Lugar: {data.location}</Text> : null}
+      {data.description ? <Text style={styles.text}>{data.description}</Text> : null}
+
+      {canRespond ? (
+        <View style={styles.actions}>
+          <Pressable
+            style={styles.accept}
+            onPress={() => respond.mutate('ACCEPTED')}
+            disabled={respond.isPending}
+          >
+            <Text style={styles.buttonText}>Acepto</Text>
+          </Pressable>
+          <Pressable
+            style={styles.decline}
+            onPress={() => respond.mutate('DECLINED')}
+            disabled={respond.isPending}
+          >
+            <Text style={styles.buttonText}>No puedo</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      <Text style={styles.section}>Participantes</Text>
+      {data.participants.map((p) => (
+        <View key={p.userId} style={styles.participant}>
+          <Text style={styles.name}>
+            {p.displayName}
+            {p.removed ? ' (ha salido)' : ''}
+          </Text>
+          <Text style={styles.meta}>{RESPONSE_LABEL[p.response]}</Text>
+        </View>
+      ))}
+
+      {data.status !== 'CANCELLED' ? (
+        <Pressable
+          style={styles.cancel}
+          onPress={() =>
+            Alert.alert('Cancelar ensayo', '¿Seguro? Esta acción no se puede deshacer.', [
+              { text: 'No', style: 'cancel' },
+              { text: 'Sí, cancelar', style: 'destructive', onPress: () => cancel.mutate() },
+            ])
+          }
+          disabled={cancel.isPending}
+        >
+          <Text style={styles.buttonText}>Cancelar ensayo</Text>
+        </Pressable>
+      ) : null}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { padding: 20, gap: 8, backgroundColor: '#ffffff' },
+  center: { flex: 1 },
+  title: { fontSize: 20, fontWeight: '700', color: '#111827', textTransform: 'capitalize' },
+  meta: { fontSize: 13, color: '#6b7280' },
+  text: { fontSize: 15, color: '#374151' },
+  error: { color: '#b91c1c', padding: 20 },
+  section: { fontSize: 16, fontWeight: '600', marginTop: 16, color: '#111827' },
+  actions: { flexDirection: 'row', gap: 10, marginTop: 8 },
+  accept: {
+    flex: 1,
+    backgroundColor: '#16a34a',
+    borderRadius: 8,
+    padding: 14,
+    alignItems: 'center',
+  },
+  decline: {
+    flex: 1,
+    backgroundColor: '#6b7280',
+    borderRadius: 8,
+    padding: 14,
+    alignItems: 'center',
+  },
+  cancel: {
+    backgroundColor: '#b91c1c',
+    borderRadius: 8,
+    padding: 14,
+    alignItems: 'center',
+    marginTop: 24,
+  },
+  buttonText: { color: '#ffffff', fontSize: 16, fontWeight: '600' },
+  participant: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8 },
+  name: { fontSize: 15, color: '#111827' },
+});
