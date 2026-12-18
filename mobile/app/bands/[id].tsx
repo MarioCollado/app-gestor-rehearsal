@@ -3,6 +3,7 @@ import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
   Pressable,
   Share,
@@ -11,8 +12,16 @@ import {
   View,
 } from 'react-native';
 import { getApiErrorMessage } from '@/api/errors';
-import { createInvitation, getBand, leaveBand, listMembers } from '@/features/bands/bandsApi';
-import type { CreatedInvitation } from '@/features/bands/types';
+import {
+  changeMemberRole,
+  createInvitation,
+  getBand,
+  leaveBand,
+  listMembers,
+  removeMember,
+  transferOwnership,
+} from '@/features/bands/bandsApi';
+import type { BandMember, CreatedInvitation } from '@/features/bands/types';
 
 export default function BandDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -24,6 +33,43 @@ export default function BandDetailScreen() {
   const members = useQuery({ queryKey: ['bands', id, 'members'], queryFn: () => listMembers(id) });
 
   const canInvite = band.data?.role === 'OWNER' || band.data?.role === 'ADMIN';
+  const isOwner = band.data?.role === 'OWNER';
+
+  const runManagement = async (action: () => Promise<void>) => {
+    try {
+      await action();
+      await queryClient.invalidateQueries({ queryKey: ['bands', id] });
+    } catch (error) {
+      Alert.alert('No se pudo completar', getApiErrorMessage(error));
+    }
+  };
+
+  const openMemberActions = (member: BandMember) => {
+    if (member.role === 'OWNER') return;
+    const actions: { text: string; style?: 'destructive' | 'cancel'; onPress?: () => void }[] = [];
+    if (isOwner) {
+      actions.push({
+        text: member.role === 'ADMIN' ? 'Quitar rol de admin' : 'Hacer admin',
+        onPress: () =>
+          void runManagement(() =>
+            changeMemberRole(id, member.userId, member.role === 'ADMIN' ? 'MEMBER' : 'ADMIN'),
+          ),
+      });
+      actions.push({
+        text: 'Transferir propiedad',
+        onPress: () => void runManagement(() => transferOwnership(id, member.userId)),
+      });
+    }
+    if (canInvite && member.role === 'MEMBER') {
+      actions.push({
+        text: 'Expulsar',
+        style: 'destructive',
+        onPress: () => void runManagement(() => removeMember(id, member.userId)),
+      });
+    }
+    if (actions.length === 0) return;
+    Alert.alert(member.displayName, undefined, [...actions, { text: 'Cancelar', style: 'cancel' }]);
+  };
 
   const inviteMutation = useMutation({
     mutationFn: () => createInvitation(id),
@@ -95,12 +141,12 @@ export default function BandDetailScreen() {
         data={members.data}
         keyExtractor={(member) => member.userId}
         renderItem={({ item }) => (
-          <View style={styles.member}>
+          <Pressable style={styles.member} onPress={() => openMemberActions(item)}>
             <Text style={styles.memberName}>{item.displayName}</Text>
             <Text style={styles.meta}>
               {item.role === 'OWNER' ? 'Propietario' : item.role === 'ADMIN' ? 'Admin' : 'Miembro'}
             </Text>
-          </View>
+          </Pressable>
         )}
       />
 

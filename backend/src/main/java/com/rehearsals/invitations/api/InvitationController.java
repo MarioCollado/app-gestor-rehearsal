@@ -24,7 +24,7 @@ public class InvitationController {
         this.bandService = bandService;
     }
 
-    @PostMapping("/accept")
+    @PostMapping("/redeem")
     public BandResponse accept(
             @AuthenticationPrincipal AuthenticatedUser user,
             @Valid @RequestBody AcceptInvitationRequest request) {

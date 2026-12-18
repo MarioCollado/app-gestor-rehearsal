@@ -71,6 +71,17 @@ public class BandMember {
         this.updatedAt = now;
     }
 
+    public void changeRole(BandRole newRole, Instant now) {
+        this.role = newRole;
+        this.updatedAt = now;
+    }
+
+    public void remove(Instant now) {
+        this.status = MembershipStatus.REMOVED;
+        this.leftAt = now;
+        this.updatedAt = now;
+    }
+
     public UUID getBandId() {
         return bandId;
     }

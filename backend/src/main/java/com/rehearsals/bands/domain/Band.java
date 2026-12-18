@@ -48,6 +48,24 @@ public class Band {
         this.updatedAt = now;
     }
 
+    public void update(String newName, String newTimezone, Integer newMinMinutes, Instant now) {
+        if (newName != null) {
+            this.name = newName;
+        }
+        if (newTimezone != null) {
+            this.timezone = newTimezone;
+        }
+        if (newMinMinutes != null) {
+            this.minRehearsalMinutes = newMinMinutes.shortValue();
+        }
+        this.updatedAt = now;
+    }
+
+    public void softDelete(Instant now) {
+        this.deletedAt = now;
+        this.updatedAt = now;
+    }
+
     public UUID getId() {
         return id;
     }

@@ -27,10 +27,26 @@ export async function createInvitation(bandId: string): Promise<CreatedInvitatio
 }
 
 export async function acceptInvitation(code: string): Promise<Band> {
-  const { data } = await apiClient.post<Band>('/invitations/accept', { code });
+  const { data } = await apiClient.post<Band>('/invitations/redeem', { code });
   return data;
 }
 
+export async function changeMemberRole(
+  bandId: string,
+  userId: string,
+  role: 'ADMIN' | 'MEMBER',
+): Promise<void> {
+  await apiClient.patch(`/bands/${bandId}/members/${userId}`, { role });
+}
+
+export async function removeMember(bandId: string, userId: string): Promise<void> {
+  await apiClient.delete(`/bands/${bandId}/members/${userId}`);
+}
+
+export async function transferOwnership(bandId: string, userId: string): Promise<void> {
+  await apiClient.post(`/bands/${bandId}/ownership-transfer`, { userId });
+}
+
 export async function leaveBand(bandId: string): Promise<void> {
-  await apiClient.post(`/bands/${bandId}/leave`);
+  await apiClient.delete(`/bands/${bandId}/membership`);
 }

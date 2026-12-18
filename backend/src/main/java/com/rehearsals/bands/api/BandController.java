@@ -9,7 +9,9 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -52,7 +54,49 @@ public class BandController {
         return bandService.listMembers(bandId, user.userId());
     }
 
-    @PostMapping("/{bandId}/leave")
+    @PatchMapping("/{bandId}")
+    public BandResponse update(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable UUID bandId,
+            @Valid @RequestBody UpdateBandRequest request) {
+        return bandService.update(bandId, user.userId(), request);
+    }
+
+    @DeleteMapping("/{bandId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID bandId) {
+        bandService.delete(bandId, user.userId());
+    }
+
+    @PatchMapping("/{bandId}/members/{userId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void changeRole(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable UUID bandId,
+            @PathVariable UUID userId,
+            @Valid @RequestBody ChangeRoleRequest request) {
+        bandService.changeMemberRole(bandId, user.userId(), userId, request.role());
+    }
+
+    @DeleteMapping("/{bandId}/members/{userId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void removeMember(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable UUID bandId,
+            @PathVariable UUID userId) {
+        bandService.removeMember(bandId, user.userId(), userId);
+    }
+
+    @PostMapping("/{bandId}/ownership-transfer")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void transferOwnership(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable UUID bandId,
+            @Valid @RequestBody TransferOwnershipRequest request) {
+        bandService.transferOwnership(bandId, user.userId(), request.userId());
+    }
+
+    @DeleteMapping("/{bandId}/membership")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void leave(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID bandId) {
         bandService.leave(bandId, user.userId());
