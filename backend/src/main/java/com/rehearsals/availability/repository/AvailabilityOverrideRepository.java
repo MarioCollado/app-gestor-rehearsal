@@ -12,4 +12,7 @@ public interface AvailabilityOverrideRepository extends JpaRepository<Availabili
     List<AvailabilityOverride> findByUserIdAndDateBetweenOrderByDateAsc(UUID userId, LocalDate from, LocalDate to);
 
     Optional<AvailabilityOverride> findByUserIdAndDate(UUID userId, LocalDate date);
+
+    List<AvailabilityOverride> findByUserIdInAndDateBetween(
+            java.util.Collection<UUID> userIds, LocalDate from, LocalDate to);
 }

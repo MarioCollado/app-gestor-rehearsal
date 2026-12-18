@@ -66,6 +66,10 @@ public class AvailabilityOverride {
         return id;
     }
 
+    public UUID getUserId() {
+        return userId;
+    }
+
     public LocalDate getDate() {
         return date;
     }

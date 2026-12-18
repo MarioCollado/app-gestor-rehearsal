@@ -84,6 +84,45 @@ public final class AvailabilityCore {
         return end.isAfter(start) ? Optional.of(new Span(start, end)) : Optional.empty();
     }
 
+    /** Ordena y fusiona franjas que se solapan o son contiguas. */
+    public static List<Span> merge(List<Span> spans) {
+        List<Span> sorted = new ArrayList<>(spans);
+        sorted.sort(Comparator.comparing(Span::start));
+        List<Span> merged = new ArrayList<>();
+        for (Span span : sorted) {
+            if (!merged.isEmpty() && !span.start().isAfter(merged.get(merged.size() - 1).end())) {
+                Span last = merged.get(merged.size() - 1);
+                Instant end = span.end().isAfter(last.end()) ? span.end() : last.end();
+                merged.set(merged.size() - 1, new Span(last.start(), end));
+            } else {
+                merged.add(span);
+            }
+        }
+        return merged;
+    }
+
+    /** Intersección de dos listas ya fusionadas (ordenadas y sin solapes). */
+    public static List<Span> intersect(List<Span> a, List<Span> b) {
+        List<Span> out = new ArrayList<>();
+        int i = 0;
+        int j = 0;
+        while (i < a.size() && j < b.size()) {
+            Span x = a.get(i);
+            Span y = b.get(j);
+            Instant start = x.start().isAfter(y.start()) ? x.start() : y.start();
+            Instant end = x.end().isBefore(y.end()) ? x.end() : y.end();
+            if (end.isAfter(start)) {
+                out.add(new Span(start, end));
+            }
+            if (x.end().isBefore(y.end())) {
+                i++;
+            } else {
+                j++;
+            }
+        }
+        return out;
+    }
+
     static Instant instantOf(LocalDate date, int minute, ZoneId zone) {
         LocalDateTime local = date.atStartOfDay().plusMinutes(minute);
         var rules = zone.getRules();

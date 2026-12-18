@@ -11,4 +11,6 @@ public interface AvailabilityRuleRepository extends JpaRepository<AvailabilityRu
     List<AvailabilityRule> findByUserIdOrderByDayOfWeekAsc(UUID userId);
 
     Optional<AvailabilityRule> findByUserIdAndDayOfWeek(UUID userId, short dayOfWeek);
+
+    List<AvailabilityRule> findByUserIdIn(java.util.Collection<UUID> userIds);
 }

@@ -1,0 +1,197 @@
+package com.rehearsals.availability.service;
+
+import com.rehearsals.availability.api.MatchDtos.DeclarationDto;
+import com.rehearsals.availability.api.MatchDtos.FullGroupMatchDto;
+import com.rehearsals.availability.api.MatchDtos.MatchDayResponse;
+import com.rehearsals.availability.api.MatchDtos.MissingMemberDto;
+import com.rehearsals.availability.api.MatchDtos.SpanDto;
+import com.rehearsals.availability.domain.AvailabilityCore;
+import com.rehearsals.availability.domain.AvailabilityCore.MinuteInterval;
+import com.rehearsals.availability.domain.AvailabilityCore.Span;
+import com.rehearsals.availability.domain.AvailabilityInterval;
+import com.rehearsals.availability.domain.AvailabilityMode;
+import com.rehearsals.availability.domain.AvailabilityOverride;
+import com.rehearsals.availability.domain.AvailabilityRule;
+import com.rehearsals.availability.repository.AvailabilityOverrideRepository;
+import com.rehearsals.availability.repository.AvailabilityRuleRepository;
+import com.rehearsals.bands.api.BandResponse;
+import com.rehearsals.bands.domain.BandMember;
+import com.rehearsals.bands.domain.MembershipStatus;
+import com.rehearsals.bands.repository.BandMemberRepository;
+import com.rehearsals.bands.service.BandService;
+import com.rehearsals.common.error.ApiProblemException;
+import com.rehearsals.users.api.UserProfileResponse;
+import com.rehearsals.users.service.UserService;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class MatchService {
+
+    private static final int MAX_RANGE_DAYS = 90;
+
+    private final BandService bandService;
+    private final BandMemberRepository memberRepository;
+    private final UserService userService;
+    private final AvailabilityRuleRepository ruleRepository;
+    private final AvailabilityOverrideRepository overrideRepository;
+
+    public MatchService(
+            BandService bandService,
+            BandMemberRepository memberRepository,
+            UserService userService,
+            AvailabilityRuleRepository ruleRepository,
+            AvailabilityOverrideRepository overrideRepository) {
+        this.bandService = bandService;
+        this.memberRepository = memberRepository;
+        this.userService = userService;
+        this.ruleRepository = ruleRepository;
+        this.overrideRepository = overrideRepository;
+    }
+
+    @Transactional(readOnly = true)
+    public List<MatchDayResponse> matches(UUID bandId, UUID requesterId, LocalDate from, LocalDate to) {
+        BandResponse band = bandService.get(bandId, requesterId);
+        ZoneId groupZone = ZoneId.of(band.timezone());
+        LocalDate today = LocalDate.now(groupZone);
+
+        if (from.isBefore(today)) {
+            throw new ApiProblemException(HttpStatus.BAD_REQUEST, "date-in-past", "Date in the past",
+                    "DATE_IN_PAST", "The range cannot start before today in the band's timezone.");
+        }
+        if (to.isBefore(from) || Duration.between(from.atStartOfDay(), to.atStartOfDay()).toDays() >= MAX_RANGE_DAYS) {
+            throw new ApiProblemException(HttpStatus.BAD_REQUEST, "invalid-range", "Invalid date range",
+                    "INVALID_RANGE", "The range must be ordered and at most 90 days long.");
+        }
+
+        List<BandMember> members = memberRepository.findByBandIdAndStatusOrderByJoinedAtAsc(
+                bandId, MembershipStatus.ACTIVE);
+        List<UUID> ids = members.stream().map(BandMember::getUserId).toList();
+        Map<UUID, UserProfileResponse> profiles = userService.getProfiles(ids);
+
+        // Margen de un día a cada lado: un día local de un miembro puede caer fuera del rango en su zona.
+        LocalDate windowFrom = from.minusDays(1);
+        LocalDate windowTo = to.plusDays(1);
+
+        Map<UUID, Map<Integer, AvailabilityRule>> rules = ruleRepository.findByUserIdIn(ids).stream()
+                .collect(Collectors.groupingBy(AvailabilityRule::getUserId,
+                        Collectors.toMap(AvailabilityRule::getDayOfWeek, Function.identity())));
+        Map<UUID, Map<LocalDate, AvailabilityOverride>> overrides = overrideRepository
+                .findByUserIdInAndDateBetween(ids, windowFrom, windowTo).stream()
+                .collect(Collectors.groupingBy(AvailabilityOverride::getUserId,
+                        Collectors.toMap(AvailabilityOverride::getDate, Function.identity())));
+
+        List<MemberAvailability> memberData = new ArrayList<>();
+        for (BandMember member : members) {
+            UUID userId = member.getUserId();
+            UserProfileResponse profile = profiles.get(userId);
+            ZoneId zone = profile == null ? groupZone : ZoneId.of(profile.timezone());
+            String name = profile == null ? "Usuario" : profile.displayName();
+            memberData.add(availabilityOf(userId, name, zone, windowFrom, windowTo,
+                    rules.getOrDefault(userId, Map.of()), overrides.getOrDefault(userId, Map.of())));
+        }
+
+        boolean complete = memberData.stream().allMatch(MemberAvailability::declared);
+
+        // Intersección solo entre quienes han declarado. Un UNAVAILABLE declarado vacía la intersección.
+        List<Span> common = null;
+        for (MemberAvailability data : memberData) {
+            if (!data.declared()) {
+                continue;
+            }
+            common = common == null ? data.spans() : AvailabilityCore.intersect(common, data.spans());
+        }
+        if (common == null) {
+            common = List.of();
+        }
+
+        Instant windowStart = from.atStartOfDay(groupZone).toInstant();
+        Instant windowEnd = to.plusDays(1).atStartOfDay(groupZone).toInstant();
+        int minMinutes = band.minRehearsalMinutes();
+        List<Span> usable = common.stream()
+                .map(span -> new Span(
+                        span.start().isBefore(windowStart) ? windowStart : span.start(),
+                        span.end().isAfter(windowEnd) ? windowEnd : span.end()))
+                .filter(span -> span.end().isAfter(span.start())
+                        && Duration.between(span.start(), span.end()).toMinutes() >= minMinutes)
+                .toList();
+
+        List<MissingMemberDto> missing = memberData.stream()
+                .filter(data -> !data.declared())
+                .map(data -> new MissingMemberDto(data.userId(), data.displayName()))
+                .toList();
+
+        List<MatchDayResponse> days = new ArrayList<>();
+        for (LocalDate day = from; !day.isAfter(to); day = day.plusDays(1)) {
+            Instant dayStart = day.atStartOfDay(groupZone).toInstant();
+            Instant dayEnd = day.plusDays(1).atStartOfDay(groupZone).toInstant();
+            // Cada franja se asigna al día de la zona del grupo en el que empieza.
+            List<SpanDto> daySpans = usable.stream()
+                    .filter(span -> !span.start().isBefore(dayStart) && span.start().isBefore(dayEnd))
+                    .map(span -> new SpanDto(span.start(), span.end()))
+                    .toList();
+            days.add(new MatchDayResponse(
+                    day,
+                    new DeclarationDto(complete, missing),
+                    daySpans,
+                    new FullGroupMatchDto(complete && !daySpans.isEmpty(), complete ? daySpans : List.of())));
+        }
+        return days;
+    }
+
+    private static MemberAvailability availabilityOf(
+            UUID userId,
+            String name,
+            ZoneId zone,
+            LocalDate windowFrom,
+            LocalDate windowTo,
+            Map<Integer, AvailabilityRule> userRules,
+            Map<LocalDate, AvailabilityOverride> userOverrides) {
+        boolean declared = false;
+        List<Span> spans = new ArrayList<>();
+        for (LocalDate day = windowFrom; !day.isAfter(windowTo); day = day.plusDays(1)) {
+            // Resolución: excepción > regla semanal > UNKNOWN (sin fila, no declarado).
+            AvailabilityMode mode;
+            List<AvailabilityInterval> stored;
+            AvailabilityOverride override = userOverrides.get(day);
+            if (override != null) {
+                mode = override.getMode();
+                stored = override.getIntervals();
+            } else {
+                AvailabilityRule rule = userRules.get(day.getDayOfWeek().getValue());
+                if (rule == null) {
+                    continue;
+                }
+                mode = rule.getMode();
+                stored = rule.getIntervals();
+            }
+            declared = true;
+
+            List<MinuteInterval> effective = switch (mode) {
+                case ALL_DAY -> List.of(new MinuteInterval(0, AvailabilityCore.MINUTES_PER_DAY));
+                case INTERVALS -> stored.stream()
+                        .map(interval -> new MinuteInterval(interval.getStartMinute(), interval.getEndMinute()))
+                        .toList();
+                case UNAVAILABLE -> List.of();
+            };
+            for (MinuteInterval interval : effective) {
+                AvailabilityCore.toSpan(day, interval, zone).ifPresent(spans::add);
+            }
+        }
+        return new MemberAvailability(userId, name, declared, AvailabilityCore.merge(spans));
+    }
+
+    private record MemberAvailability(UUID userId, String displayName, boolean declared, List<Span> spans) {
+    }
+}
