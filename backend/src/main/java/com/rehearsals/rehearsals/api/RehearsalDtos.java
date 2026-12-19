@@ -21,6 +21,14 @@ public final class RehearsalDtos {
     public record RespondRequest(@NotNull String status) {
     }
 
+    /** Campos opcionales: solo se aplican los que lleguen informados. */
+    public record UpdateRehearsalRequest(
+            Instant startsAt,
+            Instant endsAt,
+            @Size(max = 120) String location,
+            @Size(max = 2000) String description) {
+    }
+
     public record ParticipantDto(UUID userId, String displayName, String response, boolean removed) {
     }
 

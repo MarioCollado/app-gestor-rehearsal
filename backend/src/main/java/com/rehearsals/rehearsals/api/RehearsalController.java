@@ -5,6 +5,8 @@ import com.rehearsals.rehearsals.api.RehearsalDtos.CreateRehearsalRequest;
 import com.rehearsals.rehearsals.api.RehearsalDtos.RehearsalDetail;
 import com.rehearsals.rehearsals.api.RehearsalDtos.RehearsalSummary;
 import com.rehearsals.rehearsals.api.RehearsalDtos.RespondRequest;
+import com.rehearsals.rehearsals.api.RehearsalDtos.UpdateRehearsalRequest;
+import com.rehearsals.common.error.ApiProblemException;
 import com.rehearsals.rehearsals.service.RehearsalService;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
@@ -14,6 +16,8 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -61,6 +65,27 @@ public class RehearsalController {
             @PathVariable UUID id,
             @Valid @RequestBody RespondRequest request) {
         return rehearsalService.respond(id, user.userId(), request.status());
+    }
+
+    @PatchMapping("/api/v1/rehearsals/{id}")
+    public RehearsalDetail modify(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable UUID id,
+            @RequestHeader(value = "If-Match", required = false) String ifMatch,
+            @Valid @RequestBody UpdateRehearsalRequest request) {
+        if (ifMatch == null || ifMatch.isBlank()) {
+            throw new ApiProblemException(HttpStatus.PRECONDITION_REQUIRED, "precondition-required",
+                    "Precondition required", "PRECONDITION_REQUIRED",
+                    "Debes enviar la cabecera If-Match con la versión del ensayo.");
+        }
+        long expectedVersion;
+        try {
+            expectedVersion = Long.parseLong(ifMatch.replace("\"", "").trim());
+        } catch (NumberFormatException ex) {
+            throw new ApiProblemException(HttpStatus.BAD_REQUEST, "invalid-if-match", "Invalid If-Match",
+                    "INVALID_IF_MATCH", "If-Match debe contener la versión numérica del ensayo.");
+        }
+        return rehearsalService.modify(id, user.userId(), expectedVersion, request);
     }
 
     @PostMapping("/api/v1/rehearsals/{id}/cancel")

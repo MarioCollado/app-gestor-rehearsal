@@ -16,6 +16,7 @@ import com.rehearsals.bands.service.BandService;
 import com.rehearsals.common.error.ApiProblemException;
 import com.rehearsals.rehearsals.api.RehearsalDtos.CreateRehearsalRequest;
 import com.rehearsals.rehearsals.api.RehearsalDtos.ParticipantDto;
+import com.rehearsals.rehearsals.api.RehearsalDtos.UpdateRehearsalRequest;
 import com.rehearsals.rehearsals.api.RehearsalDtos.RehearsalDetail;
 import com.rehearsals.rehearsals.api.RehearsalDtos.RehearsalSummary;
 import com.rehearsals.rehearsals.api.RehearsalDtos.WarningDto;
@@ -157,6 +158,62 @@ public class RehearsalService {
 
         response.respond(status, now);
         recalculate(rehearsal, now);
+        return detail(rehearsal, List.of(), now);
+    }
+
+    /**
+     * Modificar ensayo. Requiere la versión esperada (If-Match): si no coincide, 412.
+     * Cambiar fecha u hora reinicia respuestas; cambiar lugar o descripción no.
+     */
+    @Transactional
+    public RehearsalDetail modify(UUID rehearsalId, UUID userId, long expectedVersion, UpdateRehearsalRequest request) {
+        Rehearsal rehearsal = rehearsalRepository.findByIdForUpdate(rehearsalId).orElseThrow(this::notFound);
+        BandMember membership = bandAccess.requireActiveMember(rehearsal.getBandId(), userId);
+        boolean isCreator = rehearsal.getCreatedBy().equals(userId);
+        if (!isCreator && membership.getRole() == BandRole.MEMBER) {
+            throw problem(HttpStatus.FORBIDDEN, "forbidden-role", "Forbidden", "FORBIDDEN_ROLE",
+                    "Solo el creador, un ADMIN o el OWNER pueden modificar el ensayo.");
+        }
+        if (rehearsal.getVersion() != expectedVersion) {
+            throw problem(HttpStatus.PRECONDITION_FAILED, "version-mismatch", "Version mismatch",
+                    "VERSION_MISMATCH", "El ensayo ha cambiado. Recarga antes de modificarlo.");
+        }
+        if (rehearsal.getStatus() == RehearsalStatus.CANCELLED) {
+            throw problem(HttpStatus.CONFLICT, "rehearsal-not-modifiable", "Rehearsal not modifiable",
+                    "REHEARSAL_NOT_MODIFIABLE", "Un ensayo cancelado no se puede modificar.");
+        }
+        Instant now = Instant.now();
+        if (!rehearsal.getStartsAt().isAfter(now)) {
+            throw problem(HttpStatus.CONFLICT, "rehearsal-started", "Rehearsal started",
+                    "REHEARSAL_STARTED", "El ensayo ya ha empezado.");
+        }
+
+        ZoneId zone = ZoneId.of(bandService.get(rehearsal.getBandId(), userId).timezone());
+        Instant newStart = request.startsAt() != null ? request.startsAt() : rehearsal.getStartsAt();
+        Instant newEnd = request.endsAt() != null ? request.endsAt() : rehearsal.getEndsAt();
+        boolean timeChanged = !newStart.equals(rehearsal.getStartsAt()) || !newEnd.equals(rehearsal.getEndsAt());
+
+        if (timeChanged) {
+            if (!newStart.isAfter(now)) {
+                throw problem(HttpStatus.BAD_REQUEST, "rehearsal-in-past", "Rehearsal in the past",
+                        "REHEARSAL_IN_PAST", "El ensayo debe empezar en el futuro.");
+            }
+            if (!newEnd.isAfter(newStart)) {
+                throw problem(HttpStatus.BAD_REQUEST, "invalid-time-range", "Invalid time range",
+                        "INVALID_TIME_RANGE", "La hora de fin debe ser posterior a la de inicio.");
+            }
+            requireQuarterHour(newStart, zone);
+            requireQuarterHour(newEnd, zone);
+            rehearsal.reschedule(newStart, newEnd, now);
+        }
+
+        if (request.location() != null || request.description() != null) {
+            String location = request.location() != null ? blankToNull(request.location()) : rehearsal.getLocation();
+            String description = request.description() != null
+                    ? blankToNull(request.description())
+                    : rehearsal.getDescription();
+            rehearsal.updateDetails(location, description, now);
+        }
         return detail(rehearsal, List.of(), now);
     }
 

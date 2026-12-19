@@ -51,6 +51,11 @@ public class RehearsalResponse {
         this.respondedAt = now;
     }
 
+    public void reset() {
+        this.status = ParticipantResponse.PENDING;
+        this.respondedAt = null;
+    }
+
     public void markRemoved(Instant now) {
         this.removedAt = now;
     }

@@ -96,6 +96,23 @@ public class Rehearsal {
         return responses.stream().filter(RehearsalResponse::isActive).toList();
     }
 
+    /** Cambio de fecha u hora: todas las respuestas vuelven a PENDING y el ensayo a PROPOSED. */
+    public void reschedule(Instant newStart, Instant newEnd, Instant now) {
+        this.startsAt = newStart;
+        this.endsAt = newEnd;
+        this.status = RehearsalStatus.PROPOSED;
+        this.confirmedAt = null;
+        this.updatedAt = now;
+        this.responses.forEach(RehearsalResponse::reset);
+    }
+
+    /** Lugar o descripción: se guardan sin reiniciar respuestas. */
+    public void updateDetails(String newLocation, String newDescription, Instant now) {
+        this.location = newLocation;
+        this.description = newDescription;
+        this.updatedAt = now;
+    }
+
     public void confirm(Instant now) {
         this.status = RehearsalStatus.CONFIRMED;
         this.confirmedAt = now;
