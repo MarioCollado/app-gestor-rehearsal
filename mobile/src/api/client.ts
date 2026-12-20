@@ -7,6 +7,11 @@ export const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost
 const AUTH_PATHS = ['/auth/login', '/auth/register', '/auth/refresh', '/auth/logout'];
 
 let accessToken: string | null = null;
+
+/** Token actual, para cabeceras de recursos que el móvil carga directamente (p. ej. fotos). */
+export function getAccessToken(): string | null {
+  return accessToken;
+}
 let sessionExpiredHandler: (() => void) | null = null;
 let refreshInFlight: Promise<AuthTokens | null> | null = null;
 

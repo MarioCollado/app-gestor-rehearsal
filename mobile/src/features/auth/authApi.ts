@@ -29,9 +29,24 @@ export interface UpdateMeInput {
   displayName?: string;
   timezone?: string;
   acknowledgeTimezoneReinterpretation?: boolean;
+  /** AAAA-MM-DD; "" borra el dato. */
+  birthDate?: string;
+  /** MALE | FEMALE | OTHER; "" borra el dato. */
+  gender?: string;
 }
 
 export async function updateMe(input: UpdateMeInput): Promise<UserProfile> {
   const { data } = await apiClient.patch<UserProfile>('/users/me', input);
+  return data;
+}
+
+/** Sube la foto (JPEG o PNG) como multipart. El servidor valida el formato real y el tamaño (2 MB). */
+export async function uploadAvatar(uri: string): Promise<UserProfile> {
+  const form = new FormData();
+  form.append('file', { uri, name: 'avatar.jpg', type: 'image/jpeg' } as unknown as Blob);
+  const { data } = await apiClient.put<UserProfile>('/users/me/avatar', form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    transformRequest: [(body) => body],
+  });
   return data;
 }
