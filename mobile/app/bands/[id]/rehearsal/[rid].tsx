@@ -79,7 +79,6 @@ export default function RehearsalDetailScreen() {
   const data = rehearsal.data;
   const me = data.participants.find((p) => p.userId === user?.id && !p.removed);
   const canRespond = data.status === 'PROPOSED' && !data.expired && !!me;
-  const canModify = data.status !== 'CANCELLED' && new Date(data.startsAt) > new Date();
   const day = new Date(data.startsAt).toLocaleDateString('es-ES', {
     weekday: 'long',
     day: 'numeric',
@@ -105,7 +104,7 @@ export default function RehearsalDetailScreen() {
         />
       ) : null}
 
-      {canModify && !editing ? (
+      {data.canModify && !editing ? (
         <Pressable style={styles.edit} onPress={() => setEditing(true)}>
           <Text style={styles.buttonText}>Modificar ensayo</Text>
         </Pressable>

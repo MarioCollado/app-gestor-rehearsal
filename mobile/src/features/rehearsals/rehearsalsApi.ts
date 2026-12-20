@@ -33,6 +33,7 @@ export interface RehearsalDetail {
   expired: boolean;
   participants: Participant[];
   warnings: Warning[];
+  canModify: boolean;
 }
 
 export interface ProposeInput {
