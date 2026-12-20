@@ -28,6 +28,9 @@ export default function HomeScreen() {
       <Link href={'/availability' as Href} style={styles.link}>
         Mi disponibilidad
       </Link>
+      <Link href={'/my-calendar' as Href} style={styles.link}>
+        Mi calendario
+      </Link>
       <Pressable style={styles.button} onPress={() => void signOut()}>
         <Text style={styles.buttonText}>Cerrar sesión</Text>
       </Pressable>

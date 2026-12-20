@@ -17,6 +17,7 @@ export default function RootLayout() {
             <Stack.Screen name="(auth)" options={{ headerShown: false }} />
             <Stack.Screen name="bands" options={{ headerShown: false }} />
             <Stack.Screen name="availability" options={{ title: 'Mi disponibilidad' }} />
+            <Stack.Screen name="my-calendar" options={{ title: 'Mi calendario' }} />
           </Stack>
         </AuthGate>
       </SessionProvider>

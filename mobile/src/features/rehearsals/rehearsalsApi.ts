@@ -98,3 +98,27 @@ export async function modifyRehearsal(
   });
   return data;
 }
+
+export interface MyRehearsal {
+  id: string;
+  bandId: string;
+  bandName: string;
+  status: 'PROPOSED' | 'CONFIRMED';
+  startsAt: string;
+  endsAt: string;
+  location: string | null;
+  expired: boolean;
+  myResponse: 'PENDING' | 'ACCEPTED' | 'DECLINED';
+}
+
+/** Ensayos de todos mis grupos. `zone` es la zona del dispositivo, la que usa la pantalla para mostrar horas. */
+export async function listMyRehearsals(
+  from: string,
+  to: string,
+  zone: string,
+): Promise<MyRehearsal[]> {
+  const { data } = await apiClient.get<MyRehearsal[]>('/me/rehearsals', {
+    params: { from, to, zone },
+  });
+  return data;
+}

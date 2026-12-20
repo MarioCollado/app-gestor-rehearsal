@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { getApiErrorMessage } from '@/api/errors';
 import { getMatches, type MatchDay } from '@/features/calendar/calendarApi';
+import { listRehearsals, type RehearsalSummary } from '@/features/rehearsals/rehearsalsApi';
 import { formatTime, toIsoDate } from '@/lib/dates';
 
 const WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
@@ -51,6 +52,18 @@ export default function CalendarScreen() {
   });
 
   const byDate = new Map((matches.data ?? []).map((match) => [match.date, match]));
+
+  // Ensayos del mes: los confirmados se resaltan en el calendario del grupo.
+  const rehearsals = useQuery({
+    queryKey: ['rehearsals', id, 'month', toIsoDate(monthStart)],
+    queryFn: () => listRehearsals(id, toIsoDate(monthStart), toIsoDate(monthEnd)),
+  });
+  const confirmedByDate = new Map<string, RehearsalSummary[]>();
+  for (const rehearsal of rehearsals.data ?? []) {
+    if (rehearsal.status !== 'CONFIRMED') continue;
+    const key = toIsoDate(new Date(rehearsal.startsAt));
+    confirmedByDate.set(key, [...(confirmedByDate.get(key) ?? []), rehearsal]);
+  }
 
   const cells: (Date | null)[] = [];
   const leading = (monthStart.getDay() + 6) % 7;
@@ -105,16 +118,26 @@ export default function CalendarScreen() {
             if (!date) return <View key={index} style={styles.cell} />;
             const iso = toIsoDate(date);
             const state = stateOf(date, today, byDate.get(iso));
+            const confirmed = confirmedByDate.has(iso);
             return (
               <Pressable
                 key={index}
-                style={[styles.cell, styles[state], selected === iso && styles.selected]}
-                onPress={() => state !== 'past' && setSelected(iso)}
+                style={[
+                  styles.cell,
+                  styles[state],
+                  confirmed && styles.confirmed,
+                  selected === iso && styles.selected,
+                ]}
+                onPress={() => (state !== 'past' || confirmed) && setSelected(iso)}
               >
-                <Text style={[styles.dayNumber, state === 'past' && styles.pastText]}>
+                <Text style={[styles.dayNumber, state === 'past' && !confirmed && styles.pastText]}>
                   {date.getDate()}
                 </Text>
-                {state === 'full' ? <Text style={styles.dot}>●</Text> : null}
+                {confirmed ? (
+                  <Text style={styles.confirmedDot}>●</Text>
+                ) : state === 'full' ? (
+                  <Text style={styles.dot}>●</Text>
+                ) : null}
               </Pressable>
             );
           })}
@@ -128,10 +151,34 @@ export default function CalendarScreen() {
         <Text style={styles.legendItem}>
           <Text style={styles.partialSwatch}>■</Text> Faltan declaraciones
         </Text>
+        <Text style={styles.legendItem}>
+          <Text style={styles.confirmedSwatch}>■</Text> Ensayo confirmado
+        </Text>
       </View>
 
-      {selected ? <DayDetail iso={selected} match={selectedMatch} /> : null}
+      {selected ? (
+        <>
+          {confirmedByDate.get(selected)?.length ? (
+            <ConfirmedRehearsals items={confirmedByDate.get(selected) ?? []} />
+          ) : null}
+          <DayDetail iso={selected} match={selectedMatch} />
+        </>
+      ) : null}
     </ScrollView>
+  );
+}
+
+function ConfirmedRehearsals({ items }: { items: RehearsalSummary[] }) {
+  return (
+    <View style={styles.confirmedBox}>
+      <Text style={styles.detailTitle}>Ensayos confirmados</Text>
+      {items.map((rehearsal) => (
+        <Text key={rehearsal.id} style={styles.detail}>
+          {formatTime(rehearsal.startsAt)} – {formatTime(rehearsal.endsAt)}
+          {rehearsal.location ? ` · ${rehearsal.location}` : ''}
+        </Text>
+      ))}
+    </View>
   );
 }
 
@@ -200,6 +247,17 @@ const styles = StyleSheet.create({
   none: { backgroundColor: '#f9fafb' },
   unknown: { backgroundColor: '#ffffff', borderColor: '#e5e7eb' },
   past: { backgroundColor: '#ffffff' },
+  confirmed: { backgroundColor: '#ede9fe', borderColor: '#7c3aed', borderWidth: 2 },
+  confirmedDot: { fontSize: 8, color: '#7c3aed', marginTop: 2 },
+  confirmedSwatch: { color: '#7c3aed' },
+  confirmedBox: {
+    borderWidth: 1,
+    borderColor: '#7c3aed',
+    borderRadius: 10,
+    padding: 12,
+    gap: 6,
+    backgroundColor: '#f5f3ff',
+  },
   selected: { borderColor: '#111827', borderWidth: 2 },
   dayNumber: { fontSize: 15, color: '#111827' },
   pastText: { color: '#d1d5db' },
