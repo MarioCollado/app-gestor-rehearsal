@@ -19,6 +19,7 @@ import { getApiErrorMessage } from '@/api/errors';
 import { API_BASE_URL, getAccessToken } from '@/api/client';
 import { getMe, updateMe, uploadAvatar } from '@/features/auth/authApi';
 import { TimezonePicker } from '@/features/auth/TimezonePicker';
+import { useTheme, type ThemePreference } from '@/theme/ThemeProvider';
 import { toIsoDate } from '@/lib/dates';
 import type { Gender, UserProfile } from '@/features/auth/types';
 
@@ -31,6 +32,38 @@ const GENDERS: { value: Gender; label: string }[] = [
 interface TimezoneImpactBody {
   code?: string;
   impact?: { affectedWeeklyRules: number; affectedOverrides: number };
+}
+
+const APPEARANCE_OPTIONS: { value: ThemePreference; label: string }[] = [
+  { value: 'light', label: 'Claro' },
+  { value: 'dark', label: 'Oscuro' },
+  { value: 'system', label: 'Automático' },
+];
+
+function AppearanceSection() {
+  const { preference, setPreference } = useTheme();
+  return (
+    <View style={styles.field}>
+      <Text style={styles.label}>Apariencia</Text>
+      <View style={styles.segmented}>
+        {APPEARANCE_OPTIONS.map((option) => (
+          <Pressable
+            key={option.value}
+            accessibilityRole="button"
+            accessibilityState={{ selected: preference === option.value }}
+            style={[styles.segment, preference === option.value && styles.segmentActive]}
+            onPress={() => setPreference(option.value)}
+          >
+            <Text
+              style={[styles.segmentText, preference === option.value && styles.segmentTextActive]}
+            >
+              {option.label}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
 }
 
 export default function ProfileScreen() {
@@ -73,6 +106,7 @@ export default function ProfileScreen() {
         uploading={avatar.isPending}
         onPick={() => avatar.mutate()}
       />
+      <AppearanceSection />
       <ProfileForm
         key={JSON.stringify([
           profile.data.displayName,

@@ -288,7 +288,7 @@ Los resultados no se persisten. Se calculan bajo demanda.
 
 ### 2.6 Invitaciones
 
-- Código aleatorio criptográfico de 10 caracteres, base32 Crockford (sin caracteres ambiguos). Unos 50 bits de entropía.
+- Código aleatorio criptográfico de 16 caracteres, base32 Crockford (sin caracteres ambiguos). Unos 80 bits de entropía. (Corregido desde 10 caracteres para coincidir con la implementación y el documento de interfaz.)
 - Se guarda solo `SHA-256(código)`. No se usa un hash lento, porque el código tiene alta entropía y debe poder buscarse por índice.
 - El código se muestra una sola vez al crearlo. Para obtener otro, se revoca y se crea.
 - Máximo 20 invitaciones `PENDING` por grupo (configurable).
