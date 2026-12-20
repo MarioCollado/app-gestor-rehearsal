@@ -25,6 +25,8 @@ import com.rehearsals.rehearsals.domain.Rehearsal;
 import com.rehearsals.rehearsals.domain.RehearsalResponse;
 import com.rehearsals.rehearsals.domain.RehearsalStatus;
 import com.rehearsals.rehearsals.repository.RehearsalRepository;
+import com.rehearsals.notifications.domain.NotificationType;
+import com.rehearsals.notifications.service.NotificationService;
 import com.rehearsals.rehearsals.repository.RehearsalResponseRepository;
 import com.rehearsals.users.api.UserProfileResponse;
 import com.rehearsals.users.service.UserService;
@@ -55,6 +57,7 @@ public class RehearsalService {
     private final BandService bandService;
     private final MatchService matchService;
     private final UserService userService;
+    private final NotificationService notificationService;
 
     public RehearsalService(
             RehearsalRepository rehearsalRepository,
@@ -63,7 +66,9 @@ public class RehearsalService {
             BandAccess bandAccess,
             BandService bandService,
             MatchService matchService,
-            UserService userService) {
+            UserService userService,
+            NotificationService notificationService) {
+        this.notificationService = notificationService;
         this.rehearsalRepository = rehearsalRepository;
         this.responseRepository = responseRepository;
         this.memberRepository = memberRepository;
@@ -214,6 +219,9 @@ public class RehearsalService {
                     : rehearsal.getDescription();
             rehearsal.updateDetails(location, description, now);
         }
+        if (timeChanged || request.location() != null || request.description() != null) {
+            notifyActive(rehearsal, userId, NotificationType.REHEARSAL_MODIFIED);
+        }
         return detail(rehearsal, List.of(), now);
     }
 
@@ -231,6 +239,7 @@ public class RehearsalService {
                     "REHEARSAL_NOT_CANCELLABLE", "El ensayo ya está cancelado.");
         }
         rehearsal.cancel(userId, Instant.now());
+        notifyActive(rehearsal, userId, NotificationType.REHEARSAL_CANCELLED);
     }
 
     /** Al salir o ser expulsado, sus respuestas en propuestas abiertas se retiran y se recalcula. */
@@ -240,8 +249,19 @@ public class RehearsalService {
         Instant now = Instant.now();
         for (Rehearsal rehearsal : rehearsalRepository.findByBandIdAndStatus(event.bandId(), RehearsalStatus.PROPOSED)) {
             rehearsal.responseOf(event.userId()).ifPresent(response -> response.markRemoved(now));
+            notifyActive(rehearsal, event.userId(), NotificationType.PARTICIPANT_LEFT);
             recalculate(rehearsal, now);
         }
+    }
+
+    private void notifyActive(Rehearsal rehearsal, UUID exceptUserId, NotificationType type) {
+        List<UUID> recipients = rehearsal.activeResponses().stream()
+                .map(RehearsalResponse::getUserId)
+                .filter(id -> !id.equals(exceptUserId))
+                .toList();
+        notificationService.notify(recipients, type, Map.of(
+                "rehearsalId", rehearsal.getId().toString(),
+                "startsAt", rehearsal.getStartsAt().toString()));
     }
 
     /**
@@ -255,6 +275,7 @@ public class RehearsalService {
         List<RehearsalResponse> active = rehearsal.activeResponses();
         if (active.isEmpty()) {
             rehearsal.cancel(null, now);
+            notifyActive(rehearsal, null, NotificationType.REHEARSAL_CANCELLED);
             return;
         }
         if (active.stream().anyMatch(r -> r.getStatus() == ParticipantResponse.DECLINED)) {
@@ -262,6 +283,7 @@ public class RehearsalService {
         }
         if (active.stream().allMatch(r -> r.getStatus() == ParticipantResponse.ACCEPTED)) {
             rehearsal.confirm(now);
+            notifyActive(rehearsal, null, NotificationType.REHEARSAL_CONFIRMED);
         }
     }
 
