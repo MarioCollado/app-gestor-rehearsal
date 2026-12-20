@@ -5,19 +5,27 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
+import jakarta.persistence.PostLoad;
+import jakarta.persistence.PostPersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import org.springframework.data.domain.Persistable;
 
 @Entity
 @Table(name = "notifications")
-public class Notification {
+public class Notification implements Persistable<UUID> {
 
     @Id
     private UUID id;
+
+    /** ID asignado en aplicación: marcamos la entidad como nueva para que save() haga INSERT directo, sin SELECT previo. */
+    @Transient
+    private boolean isNew = true;
 
     @Column(name = "user_id", nullable = false)
     private UUID userId;
@@ -45,6 +53,17 @@ public class Notification {
         this.type = type;
         this.payload = payload;
         this.createdAt = now;
+    }
+
+    @Override
+    public boolean isNew() {
+        return isNew;
+    }
+
+    @PostPersist
+    @PostLoad
+    void markNotNew() {
+        this.isNew = false;
     }
 
     public void markRead(Instant now) {
