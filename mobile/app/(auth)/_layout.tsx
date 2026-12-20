@@ -1,8 +1,10 @@
 import { Stack } from 'expo-router';
+import { useScreenOptions } from '@/theme/screenOptions';
 
 export default function AuthLayout() {
+  const screenOptions = useScreenOptions();
   return (
-    <Stack>
+    <Stack screenOptions={screenOptions}>
       <Stack.Screen name="login" options={{ title: 'Iniciar sesión' }} />
       <Stack.Screen name="register" options={{ title: 'Crear cuenta' }} />
     </Stack>

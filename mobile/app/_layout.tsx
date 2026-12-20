@@ -5,6 +5,7 @@ import { AuthGate } from '@/features/auth/AuthGate';
 import { SessionProvider } from '@/features/auth/SessionProvider';
 import { createQueryClient } from '@/lib/queryClient';
 import { ThemeProvider } from '@/theme/ThemeProvider';
+import { useScreenOptions } from '@/theme/screenOptions';
 
 export default function RootLayout() {
   const [queryClient] = useState(createQueryClient);
@@ -14,18 +15,25 @@ export default function RootLayout() {
       <QueryClientProvider client={queryClient}>
         <SessionProvider>
           <AuthGate>
-            <Stack>
-              <Stack.Screen name="index" options={{ title: 'Gestor de Ensayos' }} />
-              <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-              <Stack.Screen name="bands" options={{ headerShown: false }} />
-              <Stack.Screen name="availability" options={{ title: 'Mi disponibilidad' }} />
-              <Stack.Screen name="my-calendar" options={{ title: 'Mi calendario' }} />
-              <Stack.Screen name="notifications" options={{ title: 'Notificaciones' }} />
-              <Stack.Screen name="profile" options={{ title: 'Mi perfil' }} />
-            </Stack>
+            <RootStack />
           </AuthGate>
         </SessionProvider>
       </QueryClientProvider>
     </ThemeProvider>
+  );
+}
+
+function RootStack() {
+  const screenOptions = useScreenOptions();
+  return (
+    <Stack screenOptions={screenOptions}>
+      <Stack.Screen name="index" options={{ title: 'Gestor de Ensayos' }} />
+      <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+      <Stack.Screen name="bands" options={{ headerShown: false }} />
+      <Stack.Screen name="availability" options={{ title: 'Mi disponibilidad' }} />
+      <Stack.Screen name="my-calendar" options={{ title: 'Mi calendario' }} />
+      <Stack.Screen name="notifications" options={{ title: 'Notificaciones' }} />
+      <Stack.Screen name="profile" options={{ title: 'Mi perfil' }} />
+    </Stack>
   );
 }

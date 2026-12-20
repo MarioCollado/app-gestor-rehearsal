@@ -1,14 +1,19 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Link, type Href } from 'expo-router';
 import { useMutation } from '@tanstack/react-query';
+import { Link, type Href } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { getApiErrorMessage } from '@/api/errors';
+import { Button } from '@/components/ui/Button';
+import { TextField } from '@/components/ui/TextField';
+import { useThemedStyles } from '@/components/ui/useThemedStyles';
 import { useSession } from '@/features/auth/SessionProvider';
 import { registerSchema, type RegisterForm } from '@/features/auth/schemas';
 import { deviceTimezone } from '@/lib/timezone';
+import { fontSize, space, type ThemeColors } from '@/theme/tokens';
 
 export default function RegisterScreen() {
+  const styles = useThemedStyles(makeStyles);
   const { signUp } = useSession();
   const form = useForm<RegisterForm>({
     resolver: zodResolver(registerSchema),
@@ -22,95 +27,84 @@ export default function RegisterScreen() {
   const onSubmit = form.handleSubmit((values) => mutation.mutate(values));
 
   return (
-    <View style={styles.container}>
+    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+      <View style={styles.intro}>
+        <Text style={styles.title}>Crea tu cuenta</Text>
+        <Text style={styles.subtitle}>Tu zona horaria se detecta automáticamente.</Text>
+      </View>
+
       <Controller
         control={form.control}
         name="displayName"
         render={({ field, fieldState }) => (
-          <View style={styles.field}>
-            <Text style={styles.label}>Nombre</Text>
-            <TextInput
-              style={styles.input}
-              value={field.value}
-              onChangeText={field.onChange}
-              onBlur={field.onBlur}
-            />
-            {fieldState.error ? <Text style={styles.error}>{fieldState.error.message}</Text> : null}
-          </View>
+          <TextField
+            label="Nombre"
+            helper="Así te verán los demás miembros de tus grupos."
+            value={field.value}
+            onChangeText={field.onChange}
+            onBlur={field.onBlur}
+            error={fieldState.error?.message}
+          />
         )}
       />
       <Controller
         control={form.control}
         name="email"
         render={({ field, fieldState }) => (
-          <View style={styles.field}>
-            <Text style={styles.label}>Email</Text>
-            <TextInput
-              style={styles.input}
-              autoCapitalize="none"
-              keyboardType="email-address"
-              value={field.value}
-              onChangeText={field.onChange}
-              onBlur={field.onBlur}
-            />
-            {fieldState.error ? <Text style={styles.error}>{fieldState.error.message}</Text> : null}
-          </View>
+          <TextField
+            label="Email"
+            autoCapitalize="none"
+            keyboardType="email-address"
+            value={field.value}
+            onChangeText={field.onChange}
+            onBlur={field.onBlur}
+            error={fieldState.error?.message}
+          />
         )}
       />
       <Controller
         control={form.control}
         name="password"
         render={({ field, fieldState }) => (
-          <View style={styles.field}>
-            <Text style={styles.label}>Contraseña (mínimo 8 caracteres)</Text>
-            <TextInput
-              style={styles.input}
-              secureTextEntry
-              value={field.value}
-              onChangeText={field.onChange}
-              onBlur={field.onBlur}
-            />
-            {fieldState.error ? <Text style={styles.error}>{fieldState.error.message}</Text> : null}
-          </View>
+          <TextField
+            label="Contraseña"
+            helper="Mínimo 8 caracteres."
+            secure
+            value={field.value}
+            onChangeText={field.onChange}
+            onBlur={field.onBlur}
+            error={fieldState.error?.message}
+          />
         )}
       />
 
       {mutation.isError ? (
-        <Text style={styles.error}>{getApiErrorMessage(mutation.error)}</Text>
+        <Text style={styles.error} accessibilityRole="alert">
+          {getApiErrorMessage(mutation.error)}
+        </Text>
       ) : null}
 
-      <Pressable
-        style={styles.button}
-        onPress={() => void onSubmit()}
-        disabled={mutation.isPending}
-      >
-        {mutation.isPending ? (
-          <ActivityIndicator color="#fff" />
-        ) : (
-          <Text style={styles.buttonText}>Crear cuenta</Text>
-        )}
-      </Pressable>
+      <Button label="Crear cuenta" onPress={() => void onSubmit()} loading={mutation.isPending} />
 
       <Link href={'/(auth)/login' as Href} style={styles.link}>
         ¿Ya tienes cuenta? Inicia sesión
       </Link>
-    </View>
+    </ScrollView>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, padding: 24, gap: 12, backgroundColor: '#ffffff' },
-  field: { gap: 4 },
-  label: { fontSize: 14, color: '#374151' },
-  input: { borderWidth: 1, borderColor: '#d1d5db', borderRadius: 8, padding: 12, fontSize: 16 },
-  error: { color: '#b91c1c', fontSize: 13 },
-  button: {
-    backgroundColor: '#111827',
-    borderRadius: 8,
-    padding: 14,
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  buttonText: { color: '#ffffff', fontSize: 16, fontWeight: '600' },
-  link: { color: '#2563eb', marginTop: 8, textAlign: 'center' },
-});
+function makeStyles(c: ThemeColors) {
+  return StyleSheet.create({
+    container: { flexGrow: 1, padding: space.xxl, gap: space.lg, backgroundColor: c.background },
+    intro: { gap: space.xs, marginBottom: space.sm },
+    title: { fontSize: fontSize.title, fontWeight: '700', color: c.textPrimary },
+    subtitle: { fontSize: fontSize.bodySmall, color: c.textSecondary },
+    error: { fontSize: fontSize.caption, color: c.danger },
+    link: {
+      color: c.textSecondary,
+      fontSize: fontSize.bodySmall,
+      textAlign: 'center',
+      paddingVertical: space.sm,
+    },
+  });
+}
