@@ -9,6 +9,9 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { ErrorState, LoadingState } from '@/components/ui/StateView';
+import { useThemedStyles } from '@/components/ui/useThemedStyles';
+import { fontSize, hitSize, radius, space, type ThemeColors } from '@/theme/tokens';
 import { getApiErrorMessage } from '@/api/errors';
 import {
   listRules,
@@ -35,11 +38,12 @@ const MODES: { mode: AvailabilityMode; label: string }[] = [
 ];
 
 export default function AvailabilityScreen() {
+  const styles = useThemedStyles(makeStyles);
   const queryClient = useQueryClient();
   const rules = useQuery({ queryKey: ['availability', 'rules'], queryFn: listRules });
 
   if (rules.isPending) {
-    return <ActivityIndicator style={styles.center} />;
+    return <LoadingState />;
   }
 
   return (
@@ -47,7 +51,7 @@ export default function AvailabilityScreen() {
       <Text style={styles.hint}>
         Indica tu disponibilidad semanal. Los días sin declarar no cuentan como libres.
       </Text>
-      {rules.isError ? <Text style={styles.error}>{getApiErrorMessage(rules.error)}</Text> : null}
+      {rules.isError ? <ErrorState message={getApiErrorMessage(rules.error)} /> : null}
       {DAYS.map((day) => (
         <DayEditor
           key={`${day.dayOfWeek}-${JSON.stringify(rules.data?.find((rule: DayRule) => rule.dayOfWeek === day.dayOfWeek) ?? null)}`}
@@ -72,6 +76,7 @@ function DayEditor({
   rule: DayRule | undefined;
   onSaved: () => void;
 }) {
+  const styles = useThemedStyles(makeStyles);
   const [mode, setMode] = useState<AvailabilityMode | null>(rule?.mode ?? null);
   const [start, setStart] = useState(
     rule?.intervals[0] ? minutesToHhmm(rule.intervals[0].startMinute) : '',
@@ -138,7 +143,7 @@ function DayEditor({
         disabled={mutation.isPending}
       >
         {mutation.isPending ? (
-          <ActivityIndicator color="#fff" />
+          <ActivityIndicator color={styles.saveText.color} />
         ) : (
           <Text style={styles.saveText}>Guardar</Text>
         )}
@@ -147,34 +152,52 @@ function DayEditor({
   );
 }
 
-const styles = StyleSheet.create({
-  container: { padding: 16, gap: 12, backgroundColor: '#ffffff' },
-  center: { flex: 1 },
-  hint: { color: '#6b7280', fontSize: 13 },
-  error: { color: '#b91c1c', fontSize: 13 },
-  card: { borderWidth: 1, borderColor: '#e5e7eb', borderRadius: 10, padding: 12, gap: 8 },
-  dayLabel: { fontSize: 16, fontWeight: '600', color: '#111827' },
-  modes: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
-  chip: {
-    borderWidth: 1,
-    borderColor: '#d1d5db',
-    borderRadius: 16,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-  },
-  chipActive: { backgroundColor: '#111827', borderColor: '#111827' },
-  chipText: { color: '#374151', fontSize: 13 },
-  chipTextActive: { color: '#ffffff' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  input: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: '#d1d5db',
-    borderRadius: 8,
-    padding: 8,
-    fontSize: 15,
-  },
-  dash: { color: '#6b7280' },
-  save: { backgroundColor: '#111827', borderRadius: 8, padding: 10, alignItems: 'center' },
-  saveText: { color: '#ffffff', fontWeight: '600' },
-});
+function makeStyles(c: ThemeColors) {
+  return StyleSheet.create({
+    container: { flexGrow: 1, padding: space.lg, gap: space.md, backgroundColor: c.background },
+    hint: { color: c.textSecondary, fontSize: fontSize.caption },
+    error: { color: c.danger, fontSize: fontSize.caption },
+    card: {
+      borderWidth: 1,
+      borderColor: c.border,
+      borderRadius: radius.card,
+      backgroundColor: c.surface,
+      padding: space.lg,
+      gap: space.md,
+    },
+    dayLabel: { fontSize: fontSize.body, fontWeight: '600', color: c.textPrimary },
+    modes: { flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' },
+    chip: {
+      minHeight: hitSize,
+      justifyContent: 'center',
+      borderWidth: 1,
+      borderColor: c.border,
+      borderRadius: radius.control,
+      paddingHorizontal: space.md,
+    },
+    chipActive: { backgroundColor: c.primary, borderColor: c.primary },
+    chipText: { color: c.textPrimary, fontSize: fontSize.label },
+    chipTextActive: { color: c.onPrimary },
+    row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+    input: {
+      flex: 1,
+      minHeight: hitSize,
+      borderWidth: 1,
+      borderColor: c.borderStrong,
+      borderRadius: radius.control,
+      padding: space.sm,
+      fontSize: fontSize.bodySmall,
+      color: c.textPrimary,
+    },
+    dash: { color: c.textSecondary },
+    save: {
+      minHeight: hitSize,
+      backgroundColor: c.primary,
+      borderRadius: radius.control,
+      padding: space.sm,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    saveText: { color: c.onPrimary, fontWeight: '600' },
+  });
+}

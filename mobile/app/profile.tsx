@@ -15,6 +15,10 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { Card } from '@/components/ui/Card';
+import { ErrorState, LoadingState } from '@/components/ui/StateView';
+import { useThemedStyles } from '@/components/ui/useThemedStyles';
+import { fontSize, hitSize, radius, space, type ThemeColors } from '@/theme/tokens';
 import { getApiErrorMessage } from '@/api/errors';
 import { API_BASE_URL, getAccessToken } from '@/api/client';
 import { getMe, updateMe, uploadAvatar } from '@/features/auth/authApi';
@@ -41,10 +45,10 @@ const APPEARANCE_OPTIONS: { value: ThemePreference; label: string }[] = [
 ];
 
 function AppearanceSection() {
+  const styles = useThemedStyles(makeStyles);
   const { preference, setPreference } = useTheme();
   return (
     <View style={styles.field}>
-      <Text style={styles.label}>Apariencia</Text>
       <View style={styles.segmented}>
         {APPEARANCE_OPTIONS.map((option) => (
           <Pressable
@@ -67,6 +71,7 @@ function AppearanceSection() {
 }
 
 export default function ProfileScreen() {
+  const styles = useThemedStyles(makeStyles);
   const queryClient = useQueryClient();
   const profile = useQuery({ queryKey: ['users', 'me'], queryFn: getMe });
 
@@ -92,36 +97,46 @@ export default function ProfileScreen() {
   });
 
   if (profile.isPending) {
-    return <ActivityIndicator style={styles.center} />;
+    return <LoadingState />;
   }
   if (profile.isError) {
-    return <Text style={styles.error}>{getApiErrorMessage(profile.error)}</Text>;
+    return <ErrorState message={getApiErrorMessage(profile.error)} />;
   }
 
   // El formulario se monta con los datos ya cargados; al cambiar el perfil se remonta con los nuevos valores.
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <AvatarSection
-        profile={profile.data}
-        uploading={avatar.isPending}
-        onPick={() => avatar.mutate()}
-      />
-      <AppearanceSection />
-      <ProfileForm
-        key={JSON.stringify([
-          profile.data.displayName,
-          profile.data.timezone,
-          profile.data.birthDate,
-          profile.data.gender,
-        ])}
-        profile={profile.data}
-        onSaved={() => void queryClient.invalidateQueries({ queryKey: ['users', 'me'] })}
-      />
+      <Card>
+        <Text style={styles.sectionTitle}>Avatar</Text>
+        <AvatarSection
+          profile={profile.data}
+          uploading={avatar.isPending}
+          onPick={() => avatar.mutate()}
+        />
+      </Card>
+      <Card>
+        <Text style={styles.sectionTitle}>Apariencia</Text>
+        <AppearanceSection />
+      </Card>
+      <Card>
+        <Text style={styles.sectionTitle}>Datos</Text>
+        <ProfileForm
+          key={JSON.stringify([
+            profile.data.displayName,
+            profile.data.timezone,
+            profile.data.birthDate,
+            profile.data.gender,
+          ])}
+          profile={profile.data}
+          onSaved={() => void queryClient.invalidateQueries({ queryKey: ['users', 'me'] })}
+        />
+      </Card>
     </ScrollView>
   );
 }
 
 function AvatarSection(props: { profile: UserProfile; uploading: boolean; onPick: () => void }) {
+  const styles = useThemedStyles(makeStyles);
   const token = getAccessToken();
   const hasAvatar = props.profile.avatarUpdatedAt !== null;
   const source = hasAvatar
@@ -154,6 +169,7 @@ function AvatarSection(props: { profile: UserProfile; uploading: boolean; onPick
 }
 
 function ProfileForm(props: { profile: UserProfile; onSaved: () => void }) {
+  const styles = useThemedStyles(makeStyles);
   const [displayName, setDisplayName] = useState(props.profile.displayName);
   const [timezone, setTimezone] = useState(props.profile.timezone);
   const [birthDate, setBirthDate] = useState(props.profile.birthDate ?? '');
@@ -293,7 +309,7 @@ function ProfileForm(props: { profile: UserProfile; onSaved: () => void }) {
         disabled={save.isPending || displayName.trim() === ''}
       >
         {save.isPending ? (
-          <ActivityIndicator color="#fff" />
+          <ActivityIndicator color={styles.buttonText.color} />
         ) : (
           <Text style={styles.buttonText}>Guardar</Text>
         )}
@@ -309,6 +325,7 @@ function Field(props: {
   placeholder?: string;
   autoCapitalize?: 'none' | 'sentences';
 }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{props.label}</Text>
@@ -324,49 +341,78 @@ function Field(props: {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { padding: 20, gap: 20, backgroundColor: '#ffffff' },
-  center: { flex: 1 },
-  error: { color: '#b91c1c', padding: 20 },
-  avatarRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  avatar: { width: 88, height: 88, borderRadius: 44 },
-  avatarEmpty: { backgroundColor: '#e5e7eb', alignItems: 'center', justifyContent: 'center' },
-  avatarInitial: { fontSize: 32, fontWeight: '700', color: '#374151' },
-  form: { gap: 16 },
-  field: { gap: 4 },
-  label: { fontSize: 14, color: '#374151' },
-  input: {
-    borderWidth: 1,
-    borderColor: '#d1d5db',
-    borderRadius: 8,
-    padding: 10,
-    fontSize: 16,
-    justifyContent: 'center',
-  },
-  valueText: { fontSize: 16, color: '#111827' },
-  placeholderText: { fontSize: 16, color: '#9ca3af' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  flex: { flex: 1 },
-  segmented: { flexDirection: 'row', gap: 8 },
-  segment: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: '#d1d5db',
-    borderRadius: 8,
-    padding: 10,
-    alignItems: 'center',
-  },
-  segmentActive: { backgroundColor: '#111827', borderColor: '#111827' },
-  segmentText: { color: '#111827', fontSize: 14 },
-  segmentTextActive: { color: '#ffffff', fontWeight: '600' },
-  secondary: {
-    borderWidth: 1,
-    borderColor: '#d1d5db',
-    borderRadius: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-  },
-  secondaryText: { color: '#111827', fontSize: 15, fontWeight: '600' },
-  button: { backgroundColor: '#111827', borderRadius: 8, padding: 14, alignItems: 'center' },
-  buttonText: { color: '#ffffff', fontSize: 16, fontWeight: '600' },
-});
+function makeStyles(c: ThemeColors) {
+  return StyleSheet.create({
+    container: { flexGrow: 1, padding: space.lg, gap: space.md, backgroundColor: c.background },
+    avatarRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.lg,
+      paddingVertical: space.sm,
+    },
+    avatar: { width: 88, height: 88, borderRadius: radius.panel },
+    avatarEmpty: {
+      backgroundColor: c.surfaceSecondary,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    avatarInitial: { fontSize: fontSize.display, fontWeight: '600', color: c.textPrimary },
+    sectionTitle: {
+      fontSize: fontSize.title,
+      fontWeight: '600',
+      color: c.textPrimary,
+      marginBottom: space.sm,
+    },
+    form: { gap: space.lg },
+    field: { gap: space.xs },
+    label: { fontSize: fontSize.label, color: c.textSecondary },
+    input: {
+      minHeight: hitSize,
+      borderWidth: 1,
+      borderColor: c.borderStrong,
+      borderRadius: radius.control,
+      padding: space.md,
+      fontSize: fontSize.body,
+      color: c.textPrimary,
+      backgroundColor: c.surface,
+      justifyContent: 'center',
+    },
+    valueText: { fontSize: fontSize.body, color: c.textPrimary },
+    placeholderText: { fontSize: fontSize.body, color: c.textSecondary },
+    row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+    flex: { flex: 1 },
+    segmented: { flexDirection: 'row', gap: space.sm },
+    segment: {
+      flex: 1,
+      minHeight: hitSize,
+      borderWidth: 1,
+      borderColor: c.border,
+      borderRadius: radius.control,
+      padding: space.sm,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: c.surface,
+    },
+    segmentActive: { backgroundColor: c.primary, borderColor: c.primary },
+    segmentText: { color: c.textPrimary, fontSize: fontSize.label },
+    segmentTextActive: { color: c.onPrimary, fontWeight: '600' },
+    secondary: {
+      minHeight: hitSize,
+      borderWidth: 1,
+      borderColor: c.borderStrong,
+      borderRadius: radius.control,
+      paddingHorizontal: space.lg,
+      justifyContent: 'center',
+    },
+    secondaryText: { color: c.textPrimary, fontSize: fontSize.bodySmall, fontWeight: '600' },
+    button: {
+      minHeight: hitSize,
+      backgroundColor: c.primary,
+      borderRadius: radius.control,
+      padding: space.md,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    buttonText: { color: c.onPrimary, fontSize: fontSize.body, fontWeight: '600' },
+  });
+}
