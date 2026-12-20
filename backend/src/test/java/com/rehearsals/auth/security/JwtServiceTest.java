@@ -8,6 +8,8 @@ import io.jsonwebtoken.security.SignatureException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -62,5 +64,16 @@ class JwtServiceTest {
     void shortSecretThrowsOnStartup() {
         assertThatThrownBy(() -> new JwtService(new JwtProperties("too-short", 900, 30)))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void accessTokenIsSignedWithHs256() {
+        Clock clock = Clock.fixed(Instant.parse("2027-01-10T10:00:00Z"), ZoneOffset.UTC);
+        JwtService jwtService = new JwtService(new JwtProperties(SECRET, 900, 30), clock);
+
+        String token = jwtService.generateAccessToken(UUID.randomUUID(), "mario@example.com");
+
+        String header = new String(Base64.getUrlDecoder().decode(token.split("\\.")[0]), StandardCharsets.UTF_8);
+        assertThat(header).contains("\"alg\":\"HS256\"");
     }
 }
