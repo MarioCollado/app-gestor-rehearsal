@@ -1,82 +1,90 @@
 # Estado del Proyecto — Gestor de Ensayos Musicales
 
-## 1. Fase actual
+Rama de trabajo: `dev`. `main` no se toca sin autorización explícita.
+Diseño de referencia: [DOC.txt](../DOC.txt) (**Diseño definitivo v3**). Reglas de arquitectura: [ARCHITECTURE_GUARDRAILS.md](ARCHITECTURE_GUARDRAILS.md).
 
-- **Fase actual:** Fase 2A — Backend de autenticación y usuarios (rama `dev`).
-- **Hitos completados:**
-  - Hito 1: estructura monorepo (`backend/`, `mobile/`, `docker/`, `docs/`), PostgreSQL 17 en Docker Compose, Spring Boot 4.2.0 + Flyway `V1__init.sql`, endpoint `/api/v1/health`, `GlobalExceptionHandler` (`ProblemDetail`), Expo SDK 58 con Expo Router, TanStack Query y Axios.
-  - Correcciones de auditoría: Java 21 como versión objetivo (commit `6cfc826`), handlers de error y salud reforzados, guardrails y estado del proyecto.
-  - Fase 2A (backend), en `main` desde el commit `bdd4c12`:
-    - Migración `V2__auth_and_users.sql`: tablas `users` y `refresh_tokens`.
-    - Registro, login, refresh con rotación de un solo uso y revocación de familia ante reutilización, logout.
-    - `GET` y `PATCH /api/v1/users/me`, con validación IANA y contrato de confirmación de cambio de zona horaria.
-    - Seguridad stateless con JWT Bearer, `401` y `403` en `application/problem+json`.
-    - Hash de contraseñas con Argon2id.
-    - Verificación: suite completa de backend (16 tests) en verde en tres ejecuciones consecutivas con JDK 21 y Testcontainers.
+## 1. Estado actual
 
-## 2. Tecnologías y versiones aprobadas
+| Bloque | Backend | Móvil | Verificación |
+|---|---|---|---|
+| Autenticación y usuarios (2A/2B) | Hecho | Hecho (registro, login, sesión con SecureStore) | Tests 16/16 en verde (×3). Móvil verificado por el usuario |
+| Grupos e invitaciones (3A) | Hecho | Hecho | Móvil verificado por el usuario |
+| Roles y gestión de miembros (3B) | Hecho | Hecho | Móvil verificado por el usuario |
+| Disponibilidad y coincidencias (calendario, corte 1) | Hecho | Hecho (semana de disponibilidad, calendario del grupo) | Pendiente en móvil |
+| Ensayos: proponer, responder, cancelar, modificar (If-Match) | Hecho | Hecho (proponer, responder, cancelar, modificar) | Pendiente en móvil |
+| Ensayos confirmados resaltados en el calendario del grupo | Sin cambios (usa `GET .../rehearsals`) | Hecho | Pendiente en móvil |
+| Calendario personal (ensayos de todos mis grupos) | Hecho (`GET /api/v1/me/rehearsals`) | Hecho (pantalla "Mi calendario") | Pendiente en móvil |
+| Notificaciones de ensayos (lectura y marcar como leída) | Hecho (V6) | Hecho (pantalla "Notificaciones", contador en inicio) | Pendiente en móvil |
+
+**Importante:** el backend de los bloques de disponibilidad, ensayos, calendario personal y notificaciones se ha escrito sin compilar con Maven en el sandbox (sin acceso a Maven Central ni a Docker). Antes de dar nada por cerrado hay que ejecutar `.\mvnw.cmd clean spring-boot:run "-Dspring-boot.run.profiles=local"` en Windows y comprobar que las migraciones V4, V5 y V6 se aplican.
+
+## 2. Tecnologías y versiones
 
 | Área | Tecnología y versión |
 |---|---|
-| Backend | Java 21 LTS (`Eclipse Temurin 21.0.13`), Spring Boot `4.2.0`, Maven Wrapper `3.10.2` |
-| Migraciones y BD | PostgreSQL `17` (`postgres:17-alpine`), Flyway `12.11.0` (`spring-boot-starter-flyway` + `flyway-database-postgresql`) |
-| Seguridad (Fase 2A) | `spring-boot-starter-security`, `jjwt` `0.13.0` (`jjwt-api`, `jjwt-impl`, `jjwt-jackson`), `bcprov-jdk18on` `1.87` (requerido por Argon2 de Spring Security) |
-| Persistencia (Fase 2A) | `spring-boot-starter-data-jpa` (Hibernate `7.4.15.Final`), `spring-boot-starter-validation` |
-| Documentación API | `springdoc-openapi-starter-webmvc-ui` `3.3.0` |
-| Pruebas Backend | JUnit 5, Mockito, Spring Boot Test, `spring-security-test`, Testcontainers `2.0.5` (`testcontainers-postgresql`, `testcontainers-junit-jupiter`) |
-| Móvil | Expo SDK `58` (`~58.1.4`), React Native `0.88.2`, React `19.3.0`, Expo Router `~58.1.1`, TypeScript `~6.0.3`, TanStack Query `^5.108.7`, Axios `^1.22.0` |
-
-Las versiones de jjwt y BouncyCastle existen en Maven Central. No aparecen etiquetadas como "latest" en las páginas consultadas.
+| Backend | Java 21 LTS, Spring Boot `4.2.0`, Maven Wrapper `3.10.2` |
+| Migraciones y BD | PostgreSQL `17` (`postgres:17-alpine`), Flyway `12.11.0` |
+| Seguridad | Spring Security (JWT Bearer stateless), `jjwt` `0.13.0`, BouncyCastle `1.87` (Argon2id) |
+| Persistencia | Spring Data JPA (Hibernate `7.4.15.Final`), `ddl-auto: validate` |
+| Documentación API | `springdoc-openapi` `3.3.0` (desactivado en `prod`) |
+| Pruebas backend | JUnit 5, Mockito, Spring Boot Test, Testcontainers `2.0.5` |
+| Móvil | Expo SDK `58`, React Native `0.88.2`, **React `19.3.1` (fijo: `react-dom` lo exige)**, Expo Router `~58.1.1`, TypeScript, TanStack Query, Axios, React Hook Form + Zod, SecureStore |
 
 ## 3. Decisiones cerradas
 
-Todas las decisiones arquitectónicas y de negocio están definidas en [DOC.txt](../DOC.txt) (**Diseño definitivo v3**), incluyendo las dos decisiones finales cerradas:
-1. Modificar fecha u hora de un ensayo `CONFIRMED` reinicia todas las respuestas a `PENDING` (incluido el creador), mantiene la fotografía original de participantes y devuelve el ensayo a `PROPOSED`.
-2. Si un miembro abandona o es expulsado del grupo, sus respuestas en ensayos `PROPOSED` se marcan con `removed_at` y, si todas las respuestas activas restantes son `ACCEPTED`, el ensayo pasa automáticamente a `CONFIRMED`.
+Todas las decisiones de diseño están en [DOC.txt](../DOC.txt). Las que se han tomado durante la implementación:
 
-Decisiones de la fase 2A:
-- `POST /api/v1/auth/register` devuelve `201` con `accessToken`, `refreshToken`, `expiresIn` y `user`.
-- Email duplicado: `409 EMAIL_ALREADY_EXISTS` (aceptado para la v1; se revisará al añadir la verificación de email).
-- Hash de contraseñas: Argon2id. Parámetros de producción en `application.yml`; parámetros ligeros solo en `application-test.yml`.
-- Access token de 15 minutos. Refresh token opaco de 32 bytes, guardado solo como hash SHA-256, con rotación de un solo uso.
-- Cambio de zona horaria: el contrato `409 TIMEZONE_CHANGE_NOT_ACKNOWLEDGED` existe, pero el impacto siempre es cero hasta la fase 4 (disponibilidad).
+- Modificar fecha u hora de un ensayo `CONFIRMED` reinicia todas las respuestas a `PENDING` (incluido el creador), conserva la foto de participantes y devuelve el ensayo a `PROPOSED`.
+- Si un miembro sale o es expulsado, sus respuestas en ensayos `PROPOSED` se marcan con `removed_at` y se recalcula el estado. Si todas las activas están `ACCEPTED`, pasa a `CONFIRMED`; si no quedan activas, se cancela.
+- Modificación de ensayos: cabecera `If-Match` obligatoria con la versión (`428` si falta, `412 VERSION_MISMATCH` si ha cambiado). Solo modifican el creador, un ADMIN o el OWNER.
+- Concurrencia de ensayos: bloqueo pesimista de la fila en responder, modificar y cancelar, más `@Version`.
+- Invitaciones: código de 16 caracteres (~80 bits) guardado como SHA-256, caducidad 7 días, máximo 20 pendientes por grupo, canje atómico.
+- Un solo OWNER activo por grupo (índice único parcial). La transferencia baja primero al OWNER anterior (`saveAndFlush`) y luego sube al nuevo.
+- Disponibilidad: prioridad excepción > regla semanal > sin declarar. Franjas en minutos, múltiplos de 15. Horarios de DST resueltos en `AvailabilityCore` (hueco → instante de transición; solape → primer instante).
+- Coincidencias: ventana de ±1 día por zona horaria de cada miembro, intersección solo entre quienes han declarado, duración mínima del grupo, rango máximo 90 días.
+- Calendario personal y del grupo: las horas se muestran en la zona del dispositivo. El calendario personal envía esa zona al backend para agrupar los días igual.
+- Notificaciones: se generan dentro de la misma transacción que el cambio. Tipos: `REHEARSAL_CONFIRMED`, `REHEARSAL_CANCELLED`, `REHEARSAL_MODIFIED`, `PARTICIPANT_LEFT`. No hay push (fase 8).
+- Access token de 15 minutos; refresh token opaco con rotación de un solo uso y revocación de familia ante reutilización.
 
-## 4. Problemas conocidos
+## 4. Problemas conocidos y pendientes
 
-- **Fallo intermitente de Flyway en Testcontainers (auditoría, Problema 2):** el fallo original (cero migraciones aplicadas con Java 21) **no está identificado**. No se ha reproducido en las tres ejecuciones consecutivas de la suite completa posteriores a la fase 2A. No está resuelto por causa conocida; queda como vigilancia.
-- **Pruebas de concurrencia pendientes:** no hay tests automáticos para registro simultáneo con el mismo email ni para refresh simultáneo con el mismo token. Las correcciones (`saveAndFlush` con captura de `DataIntegrityViolationException` y `UPDATE` condicional en la rotación) están aplicadas pero sin cobertura específica.
-- **Límite entre módulos:** `AuthService` usa `UserRepository` directamente. El diseño dice que un módulo solo usa servicios de otro. Pendiente de decisión.
-- **Enumeración por tiempo en el login:** si el email no existe, la respuesta llega sin calcular un hash. Riesgo bajo, pendiente de mitigación.
-- **Contraseña generada en el log:** Spring imprime una contraseña aleatoria porque no hay `UserDetailsService` configurado. No se usa con JWT, pero genera ruido en el arranque.
-- **Swagger y api-docs:** activos en `local` y `test`. Desactivados en `prod` (`application-prod.yml`).
-- **Puerto `8080` en Windows:** en el equipo local puede estar ocupado por un proceso del sistema. Usar `SERVER_PORT` en `.env` o `--server.port=8082`.
-- **Memoria (8 GB RAM):** antes de `.\mvnw.cmd test` con Testcontainers, detener el contenedor `rehearsals-postgres`.
-- **Springdoc 3.3.0:** compatibilidad con Spring Boot `4.2.0` verificada en documentación, pendiente de confirmación final del usuario.
+- **Verificación de Maven pendiente** para V4, V5 y V6 y para todo el código de ensayos y disponibilidad (ver sección 1).
+- **Algoritmo JWT:** el token sale con `HS384` (jjwt elige por longitud de clave) y el diseño dice `HS256`. Revisar y fijar.
+- **Pruebas de concurrencia pendientes:** registro simultáneo con el mismo email, rotación simultánea de refresh y respuesta concurrente a un ensayo.
+- **Pruebas de DST pendientes** en `AvailabilityCore` (hora inexistente y hora duplicada en Europe/Madrid).
+- **Restricción de solapes de disponibilidad:** el servicio valida los solapes, pero falta la restricción `btree_gist` en BD.
+- **Límite entre módulos:** `AuthService` usa `UserRepository` directamente. El diseño pide pasar por servicios.
+- **Enumeración por tiempo en el login:** sin hash cuando el email no existe. Riesgo bajo, pendiente.
+- **Contraseña generada en el log:** Spring imprime una contraseña aleatoria porque no hay `UserDetailsService`. Ruido en el arranque.
+- **Visibilidad del botón Modificar:** lo ven todos los miembros. El backend rechaza con 403 a quien no tiene permiso. Para ocultarlo, el detalle del ensayo debería incluir el rol del usuario.
+- **Puerto 8080 en Windows** ocupado por un proceso del sistema. Backend local en `8082` con el perfil `local`. No liberar el puerto automáticamente.
+- **Expo:** no aceptar "Fix dependencies" en `npx expo install --check` (baja React y deja `node_modules` roto).
+- **npm audit:** 3 vulnerabilidades moderadas. No ejecutar `npm audit fix --force` sin aprobación.
+- **Memoria (8 GB RAM):** detener `rehearsals-postgres` antes de `.\mvnw.cmd test` con Testcontainers.
 
 ## 5. Próximas tareas
 
-1. Añadir tests de concurrencia para registro y rotación de refresh.
-2. Decidir y aplicar el límite entre `auth` y `users`.
-3. Mitigar la enumeración por tiempo en el login y configurar el `UserDetailsService` para eliminar el aviso de contraseña generada.
-4. Fase 2B (móvil): pantallas de registro, login y perfil; almacenamiento del refresh token en Expo SecureStore; cliente Axios con cabecera `Authorization` y renovación ante `401`.
+1. **Verificación en Windows:** `git pull origin dev`, arrancar el backend (migra V4–V6), probar con dos cuentas el flujo completo de ensayos, calendario del grupo, calendario personal y notificaciones.
+2. Corregir lo que aparezca en esa verificación.
+3. Tests mínimos del plan: concurrencia de registro y refresh, DST de `AvailabilityCore`, respuesta concurrente a un ensayo.
+4. Resolver el algoritmo JWT (HS256 vs HS384) y la visibilidad del botón Modificar.
+5. Actualizar la documentación de API si cambia algún contrato.
+6. Merge `dev` → `main` cuando el usuario lo autorice.
 
-## 6. Funcionalidades que todavía no deben implementarse
+## 6. Fuera de alcance por ahora
 
-- Ningún código de las fases 3 a 10 (grupos, invitaciones, disponibilidad, coincidencias, ensayos, calendario, notificaciones, CI/CD).
-- Verificación de email y recuperación de contraseña (antes de publicar, fuera de la v1).
-- Notificaciones push.
+- Notificaciones push y tokens de dispositivo (fase 8).
+- Verificación de email y recuperación de contraseña (antes de publicar).
+- CI/CD.
 
+## 7. Commits relevantes en `dev`
 
-## Fase 3A — grupos e invitaciones (en curso)
-
-Implementado en backend y móvil (rama `dev`):
-
-- Migración `V3__bands_and_invitations.sql`: `bands`, `band_members` (roles OWNER/ADMIN/MEMBER, un solo OWNER activo por grupo), `invitations` (código guardado como SHA-256, caducidad 7 días, máximo 20 pendientes por grupo).
-- Endpoints: `POST/GET /api/v1/bands`, `GET /api/v1/bands/{id}`, `GET /api/v1/bands/{id}/members`, `POST /api/v1/bands/{id}/leave`, `POST /api/v1/bands/{id}/invitations`, `POST /api/v1/invitations/accept`.
-- Canje de invitación: comprobación de membresía antes de consumir y consumo atómico (`UPDATE ... WHERE status = PENDING AND expires_at > now`).
-- No miembros reciben 404 `BAND_NOT_FOUND`; acciones de admin sin rol suficiente reciben 403 `FORBIDDEN_ROLE`.
-- Móvil: lista de grupos, crear, unirse con código, detalle con miembros, generación y compartir de invitación, salir del grupo.
-
-Pendiente en 3B: editar grupo, expulsar miembros, cambiar roles, transferir propiedad, y tests de concurrencia del canje.
-
-Verificación: `tsc`, `eslint` y `prettier` en móvil OK. Backend no compilado en el sandbox (sin acceso a Maven Central); requiere `.\mvnw.cmd clean test` en Windows.
+| Commit | Contenido |
+|---|---|
+| `938a87f` | PATCH de ensayo con `If-Match` |
+| `4ac2bb7` | Notificaciones de ensayos (V6, endpoints) |
+| `9d67a5f` | Notificación insertada sin SELECT previo (`Persistable`) |
+| `c3db7e4` | Móvil: modificar ensayo con `If-Match` |
+| `08771c9` | Backend: calendario personal de ensayos |
+| `9afa4f6` | Móvil: ensayos confirmados resaltados y calendario personal |
+| `9afa4f6`+ | Móvil: pantalla de notificaciones (este commit) |
