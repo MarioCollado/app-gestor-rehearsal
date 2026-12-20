@@ -87,4 +87,5 @@ Todas las decisiones de diseño están en [DOC.txt](../DOC.txt). Las que se han 
 | `c3db7e4` | Móvil: modificar ensayo con `If-Match` |
 | `08771c9` | Backend: calendario personal de ensayos |
 | `9afa4f6` | Móvil: ensayos confirmados resaltados y calendario personal |
-| `9afa4f6`+ | Móvil: pantalla de notificaciones (este commit) |
+| `b3f1d46` | Móvil: pantalla de notificaciones y contador en inicio |
+| `4bf2d6f` | Documentación de estado actualizada |
