@@ -337,7 +337,7 @@ public class RehearsalService {
                 warnings);
     }
 
-    private static boolean isExpired(Rehearsal rehearsal, Instant now) {
+    static boolean isExpired(Rehearsal rehearsal, Instant now) {
         return rehearsal.getStatus() == RehearsalStatus.PROPOSED && !rehearsal.getStartsAt().isAfter(now);
     }
 

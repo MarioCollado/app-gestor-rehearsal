@@ -57,4 +57,17 @@ public final class RehearsalDtos {
             boolean expired,
             String myResponse) {
     }
+
+    /** Ensayo de cualquiera de mis grupos, para el calendario personal. */
+    public record MyRehearsalSummary(
+            UUID id,
+            UUID bandId,
+            String bandName,
+            String status,
+            Instant startsAt,
+            Instant endsAt,
+            String location,
+            boolean expired,
+            String myResponse) {
+    }
 }

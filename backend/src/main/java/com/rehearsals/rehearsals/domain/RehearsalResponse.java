@@ -64,6 +64,10 @@ public class RehearsalResponse {
         return removedAt == null;
     }
 
+    public Rehearsal getRehearsal() {
+        return rehearsal;
+    }
+
     public UUID getUserId() {
         return userId;
     }
