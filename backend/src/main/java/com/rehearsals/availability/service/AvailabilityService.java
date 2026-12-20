@@ -54,7 +54,8 @@ public class AvailabilityService {
     public DayAvailabilityResponse putRule(UUID userId, int dayOfWeek, AvailabilityRequest request) {
         if (dayOfWeek < 1 || dayOfWeek > 7) {
             throw new ApiProblemException(HttpStatus.BAD_REQUEST, "invalid-day-of-week",
-                    "Invalid day of week", "INVALID_DAY_OF_WEEK", "dayOfWeek must be between 1 (Monday) and 7 (Sunday).");
+                    "Invalid day of week", "INVALID_DAY_OF_WEEK",
+                    "dayOfWeek must be between 1 (Monday) and 7 (Sunday).");
         }
         List<MinuteInterval> spans = normalizeOrThrow(request);
         Instant now = Instant.now();
@@ -97,7 +98,10 @@ public class AvailabilityService {
         overrideRepository.findByUserIdAndDate(userId, date).ifPresent(overrideRepository::delete);
     }
 
-    /** Las excepciones solo se crean o cambian para hoy o fechas futuras, en la zona del usuario. */
+    /**
+     * Las excepciones solo se crean o cambian para hoy o fechas futuras, en la zona
+     * del usuario.
+     */
     private void requireNotPast(UUID userId, LocalDate date) {
         LocalDate today = LocalDate.now(zoneOf(userId));
         if (date.isBefore(today)) {
