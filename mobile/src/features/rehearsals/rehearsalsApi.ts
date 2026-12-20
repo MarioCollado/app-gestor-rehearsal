@@ -79,3 +79,22 @@ export async function respondRehearsal(
 export async function cancelRehearsal(rehearsalId: string): Promise<void> {
   await apiClient.post(`/rehearsals/${rehearsalId}/cancel`);
 }
+
+export interface ModifyInput {
+  startsAt?: string;
+  endsAt?: string;
+  location?: string;
+  description?: string;
+}
+
+/** Modifica un ensayo. `version` viaja en If-Match para detectar cambios concurrentes (412). */
+export async function modifyRehearsal(
+  rehearsalId: string,
+  version: number,
+  input: ModifyInput,
+): Promise<RehearsalDetail> {
+  const { data } = await apiClient.patch<RehearsalDetail>(`/rehearsals/${rehearsalId}`, input, {
+    headers: { 'If-Match': String(version) },
+  });
+  return data;
+}

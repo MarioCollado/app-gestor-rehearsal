@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   ActivityIndicator,
@@ -16,6 +17,7 @@ import {
   getRehearsal,
   respondRehearsal,
 } from '@/features/rehearsals/rehearsalsApi';
+import { RehearsalEditForm } from '@/features/rehearsals/RehearsalEditForm';
 import { formatTime } from '@/lib/dates';
 
 const STATUS_LABEL = {
@@ -30,6 +32,7 @@ export default function RehearsalDetailScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { user } = useSession();
+  const [editing, setEditing] = useState(false);
 
   const rehearsal = useQuery({
     queryKey: ['rehearsals', id, rid],
@@ -37,6 +40,19 @@ export default function RehearsalDetailScreen() {
   });
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['rehearsals', id] });
+
+  const finishEditing = async () => {
+    setEditing(false);
+    await refresh();
+  };
+
+  const onConflict = async () => {
+    Alert.alert(
+      'Ensayo modificado',
+      'Alguien ha cambiado el ensayo. Se han cargado los datos actuales.',
+    );
+    await finishEditing();
+  };
 
   const respond = useMutation({
     mutationFn: (status: 'ACCEPTED' | 'DECLINED') => respondRehearsal(rid, status),
@@ -63,6 +79,7 @@ export default function RehearsalDetailScreen() {
   const data = rehearsal.data;
   const me = data.participants.find((p) => p.userId === user?.id && !p.removed);
   const canRespond = data.status === 'PROPOSED' && !data.expired && !!me;
+  const canModify = data.status !== 'CANCELLED' && new Date(data.startsAt) > new Date();
   const day = new Date(data.startsAt).toLocaleDateString('es-ES', {
     weekday: 'long',
     day: 'numeric',
@@ -78,6 +95,21 @@ export default function RehearsalDetailScreen() {
       </Text>
       {data.location ? <Text style={styles.text}>Lugar: {data.location}</Text> : null}
       {data.description ? <Text style={styles.text}>{data.description}</Text> : null}
+
+      {editing ? (
+        <RehearsalEditForm
+          rehearsal={data}
+          onSaved={() => void finishEditing()}
+          onConflict={() => void onConflict()}
+          onCancel={() => setEditing(false)}
+        />
+      ) : null}
+
+      {canModify && !editing ? (
+        <Pressable style={styles.edit} onPress={() => setEditing(true)}>
+          <Text style={styles.buttonText}>Modificar ensayo</Text>
+        </Pressable>
+      ) : null}
 
       {canRespond ? (
         <View style={styles.actions}>
@@ -156,6 +188,13 @@ const styles = StyleSheet.create({
     padding: 14,
     alignItems: 'center',
     marginTop: 24,
+  },
+  edit: {
+    backgroundColor: '#1d4ed8',
+    borderRadius: 8,
+    padding: 14,
+    alignItems: 'center',
+    marginTop: 8,
   },
   buttonText: { color: '#ffffff', fontSize: 16, fontWeight: '600' },
   participant: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8 },
