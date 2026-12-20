@@ -31,6 +31,9 @@ export default function HomeScreen() {
       <Link href={'/availability' as Href} style={styles.link}>
         Mi disponibilidad
       </Link>
+      <Link href={'/profile' as Href} style={styles.link}>
+        Mi perfil
+      </Link>
       <Link href={'/my-calendar' as Href} style={styles.link}>
         Mi calendario
       </Link>
