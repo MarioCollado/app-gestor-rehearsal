@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import * as ImagePicker from 'expo-image-picker';
 import { isAxiosError } from 'axios';
 import { useState } from 'react';
@@ -6,6 +7,7 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -16,6 +18,8 @@ import {
 import { getApiErrorMessage } from '@/api/errors';
 import { API_BASE_URL, getAccessToken } from '@/api/client';
 import { getMe, updateMe, uploadAvatar } from '@/features/auth/authApi';
+import { TimezonePicker } from '@/features/auth/TimezonePicker';
+import { toIsoDate } from '@/lib/dates';
 import type { Gender, UserProfile } from '@/features/auth/types';
 
 const GENDERS: { value: Gender; label: string }[] = [
@@ -120,17 +124,30 @@ function ProfileForm(props: { profile: UserProfile; onSaved: () => void }) {
   const [timezone, setTimezone] = useState(props.profile.timezone);
   const [birthDate, setBirthDate] = useState(props.profile.birthDate ?? '');
   const [gender, setGender] = useState<Gender | null>(props.profile.gender);
+  const [showBirthPicker, setShowBirthPicker] = useState(false);
+  const [showTimezonePicker, setShowTimezonePicker] = useState(false);
+
+  const today = new Date();
+  const oldestBirth = new Date(today.getFullYear() - 120, today.getMonth(), today.getDate());
+  const youngestBirth = new Date(today.getFullYear() - 13, today.getMonth(), today.getDate());
+  // Mediodía local: evita que un cambio de zona desplace el día al formatearlo.
+  const birthValue = birthDate ? new Date(`${birthDate}T12:00:00`) : youngestBirth;
+
+  const onBirthChange = (event: DateTimePickerEvent, selected?: Date) => {
+    if (Platform.OS === 'android') {
+      setShowBirthPicker(false);
+    }
+    if (event.type === 'set' && selected) {
+      setBirthDate(toIsoDate(selected));
+    }
+  };
 
   const save = useMutation({
     mutationFn: (acknowledge: boolean) => {
-      const trimmedBirth = birthDate.trim();
-      if (trimmedBirth !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(trimmedBirth)) {
-        throw new Error('La fecha de nacimiento debe tener formato AAAA-MM-DD.');
-      }
       return updateMe({
         displayName: displayName.trim(),
-        timezone: timezone.trim(),
-        birthDate: trimmedBirth,
+        timezone,
+        birthDate,
         gender: gender ?? '',
         ...(acknowledge ? { acknowledgeTimezoneReinterpretation: true } : {}),
       });
@@ -169,18 +186,53 @@ function ProfileForm(props: { profile: UserProfile; onSaved: () => void }) {
   return (
     <View style={styles.form}>
       <Field label="Nombre" value={displayName} onChangeText={setDisplayName} />
-      <Field
-        label="Zona horaria (IANA, p. ej. Europe/Madrid)"
-        value={timezone}
-        onChangeText={setTimezone}
-        autoCapitalize="none"
+      <View style={styles.field}>
+        <Text style={styles.label}>Zona horaria</Text>
+        <Pressable style={styles.input} onPress={() => setShowTimezonePicker(true)}>
+          <Text style={styles.valueText}>{timezone}</Text>
+        </Pressable>
+      </View>
+      <TimezonePicker
+        visible={showTimezonePicker}
+        selected={timezone}
+        onSelect={setTimezone}
+        onClose={() => setShowTimezonePicker(false)}
       />
-      <Field
-        label={`Fecha de nacimiento (AAAA-MM-DD)${props.profile.age !== null ? ` · ${props.profile.age} años` : ''}`}
-        value={birthDate}
-        onChangeText={setBirthDate}
-        placeholder="1995-06-15"
-      />
+
+      <View style={styles.field}>
+        <Text style={styles.label}>
+          Fecha de nacimiento{props.profile.age !== null ? ` · ${props.profile.age} años` : ''}
+        </Text>
+        <View style={styles.row}>
+          <Pressable style={[styles.input, styles.flex]} onPress={() => setShowBirthPicker(true)}>
+            <Text style={birthDate ? styles.valueText : styles.placeholderText}>
+              {birthDate || 'Seleccionar fecha'}
+            </Text>
+          </Pressable>
+          {birthDate ? (
+            <Pressable style={styles.secondary} onPress={() => setBirthDate('')}>
+              <Text style={styles.secondaryText}>Quitar</Text>
+            </Pressable>
+          ) : null}
+        </View>
+        {showBirthPicker ? (
+          <View>
+            <DateTimePicker
+              value={birthValue}
+              mode="date"
+              display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+              maximumDate={youngestBirth}
+              minimumDate={oldestBirth}
+              onChange={onBirthChange}
+            />
+            {Platform.OS === 'ios' ? (
+              <Pressable style={styles.secondary} onPress={() => setShowBirthPicker(false)}>
+                <Text style={styles.secondaryText}>Listo</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+      </View>
 
       <View style={styles.field}>
         <Text style={styles.label}>Género</Text>
@@ -249,7 +301,18 @@ const styles = StyleSheet.create({
   form: { gap: 16 },
   field: { gap: 4 },
   label: { fontSize: 14, color: '#374151' },
-  input: { borderWidth: 1, borderColor: '#d1d5db', borderRadius: 8, padding: 10, fontSize: 16 },
+  input: {
+    borderWidth: 1,
+    borderColor: '#d1d5db',
+    borderRadius: 8,
+    padding: 10,
+    fontSize: 16,
+    justifyContent: 'center',
+  },
+  valueText: { fontSize: 16, color: '#111827' },
+  placeholderText: { fontSize: 16, color: '#9ca3af' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  flex: { flex: 1 },
   segmented: { flexDirection: 'row', gap: 8 },
   segment: {
     flex: 1,
