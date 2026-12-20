@@ -49,14 +49,11 @@ Todas las decisiones de diseño están en [DOC.txt](../DOC.txt). Las que se han 
 ## 4. Problemas conocidos y pendientes
 
 - **Verificación de Maven pendiente** para V4, V5 y V6 y para todo el código de ensayos y disponibilidad (ver sección 1).
-- **Algoritmo JWT:** el token sale con `HS384` (jjwt elige por longitud de clave) y el diseño dice `HS256`. Revisar y fijar.
 - **Pruebas de concurrencia pendientes:** registro simultáneo con el mismo email, rotación simultánea de refresh y respuesta concurrente a un ensayo.
-- **Pruebas de DST pendientes** en `AvailabilityCore` (hora inexistente y hora duplicada en Europe/Madrid).
 - **Restricción de solapes de disponibilidad:** el servicio valida los solapes, pero falta la restricción `btree_gist` en BD.
 - **Límite entre módulos:** `AuthService` usa `UserRepository` directamente. El diseño pide pasar por servicios.
 - **Enumeración por tiempo en el login:** sin hash cuando el email no existe. Riesgo bajo, pendiente.
 - **Contraseña generada en el log:** Spring imprime una contraseña aleatoria porque no hay `UserDetailsService`. Ruido en el arranque.
-- **Visibilidad del botón Modificar:** lo ven todos los miembros. El backend rechaza con 403 a quien no tiene permiso. Para ocultarlo, el detalle del ensayo debería incluir el rol del usuario.
 - **Puerto 8080 en Windows** ocupado por un proceso del sistema. Backend local en `8082` con el perfil `local`. No liberar el puerto automáticamente.
 - **Expo:** no aceptar "Fix dependencies" en `npx expo install --check` (baja React y deja `node_modules` roto).
 - **npm audit:** 3 vulnerabilidades moderadas. No ejecutar `npm audit fix --force` sin aprobación.
@@ -66,8 +63,7 @@ Todas las decisiones de diseño están en [DOC.txt](../DOC.txt). Las que se han 
 
 1. **Verificación en Windows:** `git pull origin dev`, arrancar el backend (migra V4–V6), probar con dos cuentas el flujo completo de ensayos, calendario del grupo, calendario personal y notificaciones.
 2. Corregir lo que aparezca en esa verificación.
-3. Tests mínimos del plan: concurrencia de registro y refresh, DST de `AvailabilityCore`, respuesta concurrente a un ensayo.
-4. Resolver el algoritmo JWT (HS256 vs HS384) y la visibilidad del botón Modificar.
+3. Tests de concurrencia pendientes (registro, refresh, respuesta a un ensayo). Requieren Testcontainers: ejecutar en Windows.
 5. Actualizar la documentación de API si cambia algún contrato.
 6. Merge `dev` → `main` cuando el usuario lo autorice.
 
@@ -87,5 +83,9 @@ Todas las decisiones de diseño están en [DOC.txt](../DOC.txt). Las que se han 
 | `c3db7e4` | Móvil: modificar ensayo con `If-Match` |
 | `08771c9` | Backend: calendario personal de ensayos |
 | `9afa4f6` | Móvil: ensayos confirmados resaltados y calendario personal |
+| `259fd2a` | JWT con HS256 explícito y test de la cabecera |
+| `5a356dd` | `canModify` en el detalle del ensayo |
+| `018ae64` | Tests de DST y franjas en `AvailabilityCore` |
+| `127c354` | Móvil: botón Modificar según `canModify` |
 | `b3f1d46` | Móvil: pantalla de notificaciones y contador en inicio |
 | `4bf2d6f` | Documentación de estado actualizada |
