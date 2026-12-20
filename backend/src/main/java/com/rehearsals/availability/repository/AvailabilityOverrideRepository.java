@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import com.rehearsals.availability.domain.AvailabilityMode;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface AvailabilityOverrideRepository extends JpaRepository<AvailabilityOverride, UUID> {
@@ -15,4 +16,6 @@ public interface AvailabilityOverrideRepository extends JpaRepository<Availabili
 
     List<AvailabilityOverride> findByUserIdInAndDateBetween(
             java.util.Collection<UUID> userIds, LocalDate from, LocalDate to);
+
+    long countByUserIdAndMode(UUID userId, AvailabilityMode mode);
 }
