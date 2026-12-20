@@ -15,6 +15,7 @@ Diseño de referencia: [DOC.txt](../DOC.txt) (**Diseño definitivo v3**). Reglas
 | Ensayos confirmados resaltados en el calendario del grupo | Sin cambios (usa `GET .../rehearsals`) | Hecho | Pendiente en móvil |
 | Calendario personal (ensayos de todos mis grupos) | Hecho (`GET /api/v1/me/rehearsals`) | Hecho (pantalla "Mi calendario") | Pendiente en móvil |
 | Notificaciones de ensayos (lectura y marcar como leída) | Hecho (V6) | Hecho (pantalla "Notificaciones", contador en inicio) | Pendiente en móvil |
+| Cambio de zona horaria con confirmación (diseño 3.4) | Hecho (impacto real: reglas y excepciones en modo INTERVALS) | Hecho (pantalla "Mi perfil") | Pendiente en móvil |
 
 **Importante:** el backend de los bloques de disponibilidad, ensayos, calendario personal y notificaciones se ha escrito sin compilar con Maven en el sandbox (sin acceso a Maven Central ni a Docker). Antes de dar nada por cerrado hay que ejecutar `.\mvnw.cmd clean spring-boot:run "-Dspring-boot.run.profiles=local"` en Windows y comprobar que las migraciones V4, V5 y V6 se aplican.
 
@@ -44,6 +45,7 @@ Todas las decisiones de diseño están en [DOC.txt](../DOC.txt). Las que se han 
 - Coincidencias: ventana de ±1 día por zona horaria de cada miembro, intersección solo entre quienes han declarado, duración mínima del grupo, rango máximo 90 días.
 - Calendario personal y del grupo: las horas se muestran en la zona del dispositivo. El calendario personal envía esa zona al backend para agrupar los días igual.
 - Notificaciones: se generan dentro de la misma transacción que el cambio. Tipos: `REHEARSAL_CONFIRMED`, `REHEARSAL_CANCELLED`, `REHEARSAL_MODIFIED`, `PARTICIPANT_LEFT`. No hay push (fase 8).
+- Cambio de zona horaria: solo cuentan como impacto las reglas y excepciones en modo `INTERVALS`, porque sus franjas son horas locales. `ALL_DAY` y `UNAVAILABLE` se refieren a días locales y no cambian.
 - Access token de 15 minutos; refresh token opaco con rotación de un solo uso y revocación de familia ante reutilización.
 
 ## 4. Problemas conocidos y pendientes
@@ -60,7 +62,7 @@ Todas las decisiones de diseño están en [DOC.txt](../DOC.txt). Las que se han 
 
 1. **Verificación en Windows:** `git pull origin dev`, arrancar el backend (migra V4–V6), probar con dos cuentas el flujo completo de ensayos, calendario del grupo, calendario personal y notificaciones.
 2. Corregir lo que aparezca en esa verificación.
-3. Ejecutar `AuthConcurrencyIntegrationTest` y añadir el test de respuesta concurrente a un ensayo.
+3. Ejecutar `AuthConcurrencyIntegrationTest` y `AvailabilityTimezoneImpactProviderTest` y añadir el test de respuesta concurrente a un ensayo.
 5. Actualizar la documentación de API si cambia algún contrato.
 6. Merge `dev` → `main` cuando el usuario lo autorice.
 
@@ -84,6 +86,7 @@ Todas las decisiones de diseño están en [DOC.txt](../DOC.txt). Las que se han 
 | `5a356dd` | `canModify` en el detalle del ensayo |
 | `018ae64` | Tests de DST y franjas en `AvailabilityCore` |
 | `127c354` | Móvil: botón Modificar según `canModify` |
-| (siguiente) | Auth vía `UserService`, hash de relleno en login, sin contraseña generada, tests de concurrencia |
+| `f359b8c` | Auth vía `UserService`, hash de relleno en login, sin contraseña generada, tests de concurrencia |
+| (siguiente) | Cambio de zona con impacto real y pantalla Mi perfil |
 | `b3f1d46` | Móvil: pantalla de notificaciones y contador en inicio |
 | `4bf2d6f` | Documentación de estado actualizada |
