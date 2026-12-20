@@ -18,6 +18,7 @@ export default function RootLayout() {
             <Stack.Screen name="bands" options={{ headerShown: false }} />
             <Stack.Screen name="availability" options={{ title: 'Mi disponibilidad' }} />
             <Stack.Screen name="my-calendar" options={{ title: 'Mi calendario' }} />
+            <Stack.Screen name="notifications" options={{ title: 'Notificaciones' }} />
           </Stack>
         </AuthGate>
       </SessionProvider>

@@ -260,6 +260,7 @@ public class RehearsalService {
                 .filter(id -> !id.equals(exceptUserId))
                 .toList();
         notificationService.notify(recipients, type, Map.of(
+                "bandId", rehearsal.getBandId().toString(),
                 "rehearsalId", rehearsal.getId().toString(),
                 "startsAt", rehearsal.getStartsAt().toString()));
     }

@@ -4,10 +4,13 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { getApiErrorMessage } from '@/api/errors';
 import { getMe } from '@/features/auth/authApi';
 import { useSession } from '@/features/auth/SessionProvider';
+import { listNotifications } from '@/features/notifications/notificationsApi';
 
 export default function HomeScreen() {
   const { signOut } = useSession();
   const profile = useQuery({ queryKey: ['users', 'me'], queryFn: getMe });
+  const notifications = useQuery({ queryKey: ['notifications'], queryFn: listNotifications });
+  const unread = (notifications.data ?? []).filter((item) => !item.readAt).length;
 
   return (
     <View style={styles.container}>
@@ -30,6 +33,9 @@ export default function HomeScreen() {
       </Link>
       <Link href={'/my-calendar' as Href} style={styles.link}>
         Mi calendario
+      </Link>
+      <Link href={'/notifications' as Href} style={styles.link}>
+        Notificaciones{unread > 0 ? ` (${unread})` : ''}
       </Link>
       <Pressable style={styles.button} onPress={() => void signOut()}>
         <Text style={styles.buttonText}>Cerrar sesión</Text>
