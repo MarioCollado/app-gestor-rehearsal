@@ -104,7 +104,7 @@ public class RehearsalService {
 
         List<WarningDto> warnings = warningsFor(bandId, userId, rehearsal, zone, members.stream()
                 .map(BandMember::getUserId).toList());
-        return detail(rehearsal, warnings, now);
+        return detail(rehearsal, userId, warnings, now);
     }
 
     @Transactional(readOnly = true)
@@ -137,7 +137,7 @@ public class RehearsalService {
     public RehearsalDetail get(UUID rehearsalId, UUID userId) {
         Rehearsal rehearsal = rehearsalRepository.findById(rehearsalId).orElseThrow(this::notFound);
         bandAccess.requireActiveMember(rehearsal.getBandId(), userId);
-        return detail(rehearsal, List.of(), Instant.now());
+        return detail(rehearsal, userId, List.of(), Instant.now());
     }
 
     /** Responder: bloqueo de fila; solo participantes activos, solo en PROPOSED y antes del inicio. */
@@ -163,7 +163,7 @@ public class RehearsalService {
 
         response.respond(status, now);
         recalculate(rehearsal, now);
-        return detail(rehearsal, List.of(), now);
+        return detail(rehearsal, userId, List.of(), now);
     }
 
     /**
@@ -222,7 +222,7 @@ public class RehearsalService {
         if (timeChanged || request.location() != null || request.description() != null) {
             notifyActive(rehearsal, userId, NotificationType.REHEARSAL_MODIFIED);
         }
-        return detail(rehearsal, List.of(), now);
+        return detail(rehearsal, userId, List.of(), now);
     }
 
     @Transactional
@@ -313,7 +313,11 @@ public class RehearsalService {
         return warnings;
     }
 
-    private RehearsalDetail detail(Rehearsal rehearsal, List<WarningDto> warnings, Instant now) {
+    private RehearsalDetail detail(Rehearsal rehearsal, UUID viewerId, List<WarningDto> warnings, Instant now) {
+        BandMember viewer = bandAccess.requireActiveMember(rehearsal.getBandId(), viewerId);
+        boolean canModify = rehearsal.getStatus() != RehearsalStatus.CANCELLED
+                && rehearsal.getStartsAt().isAfter(now)
+                && (rehearsal.getCreatedBy().equals(viewerId) || viewer.getRole() != BandRole.MEMBER);
         Map<UUID, UserProfileResponse> profiles = userService.getProfiles(
                 rehearsal.getResponses().stream().map(RehearsalResponse::getUserId).toList());
         List<ParticipantDto> participants = rehearsal.getResponses().stream()
@@ -335,7 +339,8 @@ public class RehearsalService {
                 rehearsal.getDescription(),
                 isExpired(rehearsal, now),
                 participants,
-                warnings);
+                warnings,
+                canModify);
     }
 
     static boolean isExpired(Rehearsal rehearsal, Instant now) {

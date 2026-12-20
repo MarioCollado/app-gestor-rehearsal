@@ -45,7 +45,8 @@ public final class RehearsalDtos {
             String description,
             boolean expired,
             List<ParticipantDto> participants,
-            List<WarningDto> warnings) {
+            List<WarningDto> warnings,
+            boolean canModify) {
     }
 
     public record RehearsalSummary(
