@@ -1,6 +1,17 @@
 package com.rehearsals.users.api;
 
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 
-public record UserProfileResponse(UUID id, String email, String displayName, String timezone) {
+/** avatarUpdatedAt es null si no hay foto; el móvil lo usa también para evitar caché obsoleta. */
+public record UserProfileResponse(
+        UUID id,
+        String email,
+        String displayName,
+        String timezone,
+        LocalDate birthDate,
+        Integer age,
+        String gender,
+        Instant avatarUpdatedAt) {
 }

@@ -3,10 +3,15 @@ package com.rehearsals.users.service;
 import com.rehearsals.common.error.ApiProblemException;
 import com.rehearsals.users.api.UpdateMeRequest;
 import com.rehearsals.users.api.UserProfileResponse;
+import com.rehearsals.users.domain.Gender;
 import com.rehearsals.users.domain.User;
 import com.rehearsals.users.repository.UserRepository;
 import com.rehearsals.users.service.TimezoneImpactProvider.TimezoneImpact;
 import java.time.DateTimeException;
+import java.time.LocalDate;
+import java.time.Period;
+import java.time.format.DateTimeParseException;
+import java.util.Locale;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.Collection;
@@ -74,7 +79,15 @@ public class UserService {
             nextTimezone = trimmedTz;
         }
 
-        user.updateProfile(nextDisplayName, nextTimezone, Instant.now());
+        Instant now = Instant.now();
+        String zoneForAge = nextTimezone != null ? nextTimezone : user.getTimezone();
+        boolean changeBirthDate = request.birthDate() != null;
+        LocalDate birthDate = changeBirthDate ? parseBirthDate(request.birthDate(), zoneForAge) : null;
+        boolean changeGender = request.gender() != null;
+        Gender gender = changeGender ? parseGender(request.gender()) : null;
+
+        user.updateProfile(nextDisplayName, nextTimezone, now);
+        user.updateDetails(changeBirthDate, birthDate, changeGender, gender, now);
         return toResponse(user);
     }
 
@@ -98,7 +111,17 @@ public class UserService {
     }
 
     public static UserProfileResponse toResponse(User user) {
-        return new UserProfileResponse(user.getId(), user.getEmail(), user.getDisplayName(), user.getTimezone());
+        Integer age = user.getBirthDate() == null ? null
+                : Period.between(user.getBirthDate(), LocalDate.now(ZoneId.of(user.getTimezone()))).getYears();
+        return new UserProfileResponse(
+                user.getId(),
+                user.getEmail(),
+                user.getDisplayName(),
+                user.getTimezone(),
+                user.getBirthDate(),
+                age,
+                user.getGender() == null ? null : user.getGender().name(),
+                user.getAvatarUpdatedAt());
     }
 
     private User findActiveUser(UUID userId) {
@@ -143,5 +166,43 @@ public class UserService {
                     "An account with this email already exists.");
         }
         return user;
+    }
+
+    @Transactional
+    public void markAvatarUpdated(UUID userId, Instant now) {
+        findActiveUser(userId).markAvatarUpdated(now);
+    }
+
+    /** Vacío = borrar. Entre 13 y 120 años según la zona horaria del usuario. */
+    private static LocalDate parseBirthDate(String value, String timezone) {
+        if (value.isBlank()) {
+            return null;
+        }
+        LocalDate birthDate;
+        try {
+            birthDate = LocalDate.parse(value.trim());
+        } catch (DateTimeParseException ex) {
+            throw validation("birthDate debe tener formato AAAA-MM-DD.");
+        }
+        int age = Period.between(birthDate, LocalDate.now(ZoneId.of(timezone))).getYears();
+        if (age < 13 || age > 120) {
+            throw validation("La edad debe estar entre 13 y 120 años.");
+        }
+        return birthDate;
+    }
+
+    private static Gender parseGender(String value) {
+        if (value.isBlank()) {
+            return null;
+        }
+        try {
+            return Gender.valueOf(value.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException ex) {
+            throw validation("gender debe ser MALE, FEMALE u OTHER.");
+        }
+    }
+
+    private static ApiProblemException validation(String detail) {
+        return new ApiProblemException(HttpStatus.BAD_REQUEST, "validation-error", "Validation error", "VALIDATION_ERROR", detail);
     }
 }
