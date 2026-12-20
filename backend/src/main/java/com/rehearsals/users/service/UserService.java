@@ -11,8 +11,10 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.util.Collection;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -108,5 +110,38 @@ public class UserService {
                         "User not found",
                         "USER_NOT_FOUND",
                         "User not found."));
+    }
+
+    /** Acceso a usuarios para el módulo de autenticación (auth no toca el repositorio directamente). */
+    @Transactional(readOnly = true)
+    public boolean emailExists(String normalizedEmail) {
+        return userRepository.existsByEmail(normalizedEmail);
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<User> findActiveByEmail(String normalizedEmail) {
+        return userRepository.findByEmailAndDeletedAtIsNull(normalizedEmail);
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<User> findActiveById(UUID userId) {
+        return userRepository.findByIdAndDeletedAtIsNull(userId);
+    }
+
+    /** Crea el usuario. Una carrera sobre el mismo email acaba en el índice único y se devuelve como 409. */
+    @Transactional
+    public User createUser(String normalizedEmail, String passwordHash, String displayName, String timezone, Instant now) {
+        User user = new User(UUID.randomUUID(), normalizedEmail, passwordHash, displayName, timezone, now);
+        try {
+            userRepository.saveAndFlush(user);
+        } catch (DataIntegrityViolationException ex) {
+            throw new ApiProblemException(
+                    HttpStatus.CONFLICT,
+                    "email-already-exists",
+                    "Email already registered",
+                    "EMAIL_ALREADY_EXISTS",
+                    "An account with this email already exists.");
+        }
+        return user;
     }
 }

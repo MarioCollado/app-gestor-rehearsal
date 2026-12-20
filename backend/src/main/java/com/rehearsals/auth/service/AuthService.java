@@ -11,7 +11,6 @@ import com.rehearsals.auth.security.JwtProperties;
 import com.rehearsals.auth.security.JwtService;
 import com.rehearsals.common.error.ApiProblemException;
 import com.rehearsals.users.domain.User;
-import com.rehearsals.users.repository.UserRepository;
 import com.rehearsals.users.service.UserService;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -22,6 +21,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -34,23 +34,26 @@ public class AuthService {
 
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
-    private final UserRepository userRepository;
+    private final UserService userService;
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final JwtProperties jwtProperties;
+    /** Hash de relleno: el login sin usuario gasta el mismo tiempo que con usuario (sin enumeración por tiempo). */
+    private final String dummyPasswordHash;
 
     public AuthService(
-            UserRepository userRepository,
+            UserService userService,
             RefreshTokenRepository refreshTokenRepository,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
             JwtProperties jwtProperties) {
-        this.userRepository = userRepository;
+        this.userService = userService;
         this.refreshTokenRepository = refreshTokenRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.jwtProperties = jwtProperties;
+        this.dummyPasswordHash = passwordEncoder.encode(generateOpaqueToken());
     }
 
     @Transactional
@@ -68,7 +71,7 @@ public class AuthService {
         String trimmedTimezone = request.timezone().trim();
         UserService.validateTimezone(trimmedTimezone);
 
-        if (userRepository.existsByEmail(normalizedEmail)) {
+        if (userService.emailExists(normalizedEmail)) {
             throw new ApiProblemException(
                     HttpStatus.CONFLICT,
                     "email-already-exists",
@@ -78,23 +81,12 @@ public class AuthService {
         }
 
         Instant now = Instant.now();
-        User user = new User(
-                UUID.randomUUID(),
+        User user = userService.createUser(
                 normalizedEmail,
                 passwordEncoder.encode(request.password()),
                 trimmedDisplayName,
                 trimmedTimezone,
                 now);
-        try {
-            userRepository.saveAndFlush(user);
-        } catch (DataIntegrityViolationException ex) {
-            throw new ApiProblemException(
-                    HttpStatus.CONFLICT,
-                    "email-already-exists",
-                    "Email already registered",
-                    "EMAIL_ALREADY_EXISTS",
-                    "An account with this email already exists.");
-        }
 
         return issueSession(user, UUID.randomUUID(), now);
     }
@@ -102,9 +94,12 @@ public class AuthService {
     @Transactional
     public AuthResponse login(LoginRequest request) {
         String normalizedEmail = normalizeEmail(request.email());
-        User user = userRepository
-                .findByEmailAndDeletedAtIsNull(normalizedEmail)
-                .orElseThrow(AuthService::invalidCredentials);
+        Optional<User> found = userService.findActiveByEmail(normalizedEmail);
+        if (found.isEmpty()) {
+            passwordEncoder.matches(request.password(), dummyPasswordHash);
+            throw invalidCredentials();
+        }
+        User user = found.get();
 
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw invalidCredentials();
@@ -145,8 +140,7 @@ public class AuthService {
                     "Refresh token has expired.");
         }
 
-        User user = userRepository
-                .findByIdAndDeletedAtIsNull(existing.getUserId())
+        User user = userService.findActiveById(existing.getUserId())
                 .orElseThrow(AuthService::invalidCredentials);
 
         String newRawRefreshToken = generateOpaqueToken();

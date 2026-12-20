@@ -49,11 +49,8 @@ Todas las decisiones de diseño están en [DOC.txt](../DOC.txt). Las que se han 
 ## 4. Problemas conocidos y pendientes
 
 - **Verificación de Maven pendiente** para V4, V5 y V6 y para todo el código de ensayos y disponibilidad (ver sección 1).
-- **Pruebas de concurrencia pendientes:** registro simultáneo con el mismo email, rotación simultánea de refresh y respuesta concurrente a un ensayo.
+- **Tests de concurrencia escritos, sin ejecutar:** registro simultáneo con el mismo email y rotación simultánea de refresh (`AuthConcurrencyIntegrationTest`). Requieren Testcontainers: ejecutar en Windows. Falta la respuesta concurrente a un ensayo.
 - **Restricción de solapes de disponibilidad:** el servicio valida los solapes, pero falta la restricción `btree_gist` en BD.
-- **Límite entre módulos:** `AuthService` usa `UserRepository` directamente. El diseño pide pasar por servicios.
-- **Enumeración por tiempo en el login:** sin hash cuando el email no existe. Riesgo bajo, pendiente.
-- **Contraseña generada en el log:** Spring imprime una contraseña aleatoria porque no hay `UserDetailsService`. Ruido en el arranque.
 - **Puerto 8080 en Windows** ocupado por un proceso del sistema. Backend local en `8082` con el perfil `local`. No liberar el puerto automáticamente.
 - **Expo:** no aceptar "Fix dependencies" en `npx expo install --check` (baja React y deja `node_modules` roto).
 - **npm audit:** 3 vulnerabilidades moderadas. No ejecutar `npm audit fix --force` sin aprobación.
@@ -63,7 +60,7 @@ Todas las decisiones de diseño están en [DOC.txt](../DOC.txt). Las que se han 
 
 1. **Verificación en Windows:** `git pull origin dev`, arrancar el backend (migra V4–V6), probar con dos cuentas el flujo completo de ensayos, calendario del grupo, calendario personal y notificaciones.
 2. Corregir lo que aparezca en esa verificación.
-3. Tests de concurrencia pendientes (registro, refresh, respuesta a un ensayo). Requieren Testcontainers: ejecutar en Windows.
+3. Ejecutar `AuthConcurrencyIntegrationTest` y añadir el test de respuesta concurrente a un ensayo.
 5. Actualizar la documentación de API si cambia algún contrato.
 6. Merge `dev` → `main` cuando el usuario lo autorice.
 
@@ -87,5 +84,6 @@ Todas las decisiones de diseño están en [DOC.txt](../DOC.txt). Las que se han 
 | `5a356dd` | `canModify` en el detalle del ensayo |
 | `018ae64` | Tests de DST y franjas en `AvailabilityCore` |
 | `127c354` | Móvil: botón Modificar según `canModify` |
+| (siguiente) | Auth vía `UserService`, hash de relleno en login, sin contraseña generada, tests de concurrencia |
 | `b3f1d46` | Móvil: pantalla de notificaciones y contador en inicio |
 | `4bf2d6f` | Documentación de estado actualizada |
