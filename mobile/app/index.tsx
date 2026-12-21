@@ -6,13 +6,13 @@ import { getApiErrorMessage } from '@/api/errors';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { InstrumentIcons } from '@/components/ui/InstrumentIcons';
 import { NavCard } from '@/components/ui/NavCard';
 import { ErrorState, LoadingState } from '@/components/ui/StateView';
 import { useThemedStyles } from '@/components/ui/useThemedStyles';
 import { getMe } from '@/features/auth/authApi';
 import { useSession } from '@/features/auth/SessionProvider';
 import { listNotifications } from '@/features/notifications/notificationsApi';
-import { instrumentLabel } from '@/lib/instruments';
 import { fontSize, hitSize, space, type ThemeColors } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -61,11 +61,7 @@ export default function HomeScreen() {
           />
           <Text style={styles.name}>{profile.data.displayName}</Text>
           <Text style={styles.meta}>{profile.data.timezone}</Text>
-          {profile.data.instruments.length > 0 ? (
-            <Text style={styles.meta}>
-              {profile.data.instruments.map(instrumentLabel).join(' · ')}
-            </Text>
-          ) : null}
+          <InstrumentIcons instruments={profile.data.instruments} />
         </Card>
       ) : null}
 
@@ -73,6 +69,7 @@ export default function HomeScreen() {
         <NavCard href="/bands" label="GRUPO" icon="people" accent="#7C3AED" />
         <NavCard href="/my-calendar" label="CALENDARIO" icon="calendar" accent="#0E7490" />
         <NavCard href="/profile" label="PERFIL" icon="person" accent="#6B7280" />
+        <NavCard href="/friends" label="AMIGOS" icon="heart" accent="#DB2777" />
       </View>
 
       <Button label="Cerrar sesión" variant="secondary" onPress={() => void signOut()} />

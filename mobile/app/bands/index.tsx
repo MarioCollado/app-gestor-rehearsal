@@ -1,12 +1,14 @@
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
-import { type Href } from 'expo-router';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Link, useRouter, type Href } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { getApiErrorMessage } from '@/api/errors';
-import { BentoLink } from '@/components/ui/BentoLink';
-import { EmptyState, ErrorState, LoadingState } from '@/components/ui/StateView';
+import { Card } from '@/components/ui/Card';
+import { ErrorState, LoadingState } from '@/components/ui/StateView';
 import { useThemedStyles } from '@/components/ui/useThemedStyles';
 import { listBands } from '@/features/bands/bandsApi';
-import { space, type ThemeColors } from '@/theme/tokens';
+import type { Band } from '@/features/bands/types';
+import { fontSize, radius, space, type ThemeColors } from '@/theme/tokens';
 
 const ROLE_LABEL: Record<string, string> = {
   OWNER: 'Propietario',
@@ -20,33 +22,122 @@ export default function BandsScreen() {
 
   if (bands.isPending) return <LoadingState />;
 
+  const hasBands = (bands.data ?? []).length > 0;
+
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <View style={styles.grid}>
-        <BentoLink href="/bands/new" title="Crear grupo" />
-        <BentoLink href="/bands/join" title="Unirse con código" />
-      </View>
+    <ScrollView contentContainerStyle={[styles.container, !hasBands && styles.centered]}>
       {bands.isError ? <ErrorState message={getApiErrorMessage(bands.error)} /> : null}
-      {!bands.isError && bands.data?.length === 0 ? (
-        <EmptyState message="Aún no tienes grupos. Crea uno o únete con un código." />
-      ) : null}
-      <View style={styles.grid}>
-        {(bands.data ?? []).map((band) => (
-          <BentoLink
-            key={band.id}
-            href={`/bands/${band.id}` as Href}
-            title={band.name}
-            detail={ROLE_LABEL[band.role] ?? 'Miembro'}
-          />
-        ))}
-      </View>
+      {(bands.data ?? []).map((band) => (
+        <BandCard key={band.id} band={band} />
+      ))}
+      <ActionCard hasBands={hasBands} />
     </ScrollView>
+  );
+}
+
+function BandCard({ band }: { band: Band }) {
+  const styles = useThemedStyles(makeStyles);
+  return (
+    <Link href={`/bands/${band.id}` as Href} asChild>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={band.name}
+        style={styles.bandPressable}
+      >
+        <Card style={styles.bandCard}>
+          <View style={styles.bandIcon}>
+            <MaterialCommunityIcons name="account-group" size={28} color="#ffffff" />
+          </View>
+          <View style={styles.bandInfo}>
+            <Text style={styles.bandName}>{band.name}</Text>
+            <Text style={styles.bandRole}>{ROLE_LABEL[band.role] ?? 'Miembro'}</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={styles.chevron.color} />
+        </Card>
+      </Pressable>
+    </Link>
+  );
+}
+
+/**
+ * Crear grupo (+) y unirse con código (código de barras + "+").
+ * Sin grupos ocupa el centro de la pantalla; con grupos aparece debajo de la lista.
+ */
+function ActionCard({ hasBands }: { hasBands: boolean }) {
+  const styles = useThemedStyles(makeStyles);
+  const router = useRouter();
+  return (
+    <Card style={[styles.actionCard, hasBands && styles.actionCardCompact]}>
+      <View style={styles.actionRow}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Crear grupo"
+          onPress={() => router.push('/bands/new' as Href)}
+          style={({ pressed }) => [styles.actionTile, pressed && styles.pressed]}
+        >
+          <Ionicons name="add" size={44} color={styles.actionIcon.color} />
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Unirse a un grupo con código"
+          onPress={() => router.push('/bands/join' as Href)}
+          style={({ pressed }) => [styles.actionTile, pressed && styles.pressed]}
+        >
+          <View>
+            <Ionicons name="barcode-outline" size={44} color={styles.actionIcon.color} />
+            <View style={styles.plusBadge}>
+              <Ionicons name="add" size={14} color="#ffffff" />
+            </View>
+          </View>
+        </Pressable>
+      </View>
+    </Card>
   );
 }
 
 function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
     container: { flexGrow: 1, padding: space.lg, gap: space.md, backgroundColor: c.background },
-    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
+    centered: { justifyContent: 'center' },
+    bandPressable: { borderRadius: radius.card },
+    bandCard: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+    bandIcon: {
+      width: 52,
+      height: 52,
+      borderRadius: radius.control,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: '#7C3AED',
+    },
+    bandInfo: { flex: 1, gap: space.xs },
+    bandName: { fontSize: fontSize.subtitle, fontWeight: '700', color: c.textPrimary },
+    bandRole: { fontSize: fontSize.caption, color: c.textSecondary },
+    chevron: { color: c.textSecondary },
+    actionCard: { padding: space.xl },
+    actionCardCompact: { marginTop: space.sm },
+    actionRow: { flexDirection: 'row', justifyContent: 'space-around', gap: space.md },
+    actionTile: {
+      width: 120,
+      height: 120,
+      borderRadius: radius.card,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: c.surfaceSecondary,
+      borderWidth: 1,
+      borderColor: c.border,
+    },
+    actionIcon: { color: c.textPrimary },
+    pressed: { opacity: 0.8 },
+    plusBadge: {
+      position: 'absolute',
+      right: -8,
+      bottom: -6,
+      width: 22,
+      height: 22,
+      borderRadius: 11,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: '#7C3AED',
+    },
   });
 }

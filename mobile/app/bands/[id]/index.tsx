@@ -18,6 +18,8 @@ import {
 import { getApiErrorMessage } from '@/api/errors';
 import { formatDateDMY, formatWeekdayDate, toIsoDate } from '@/lib/dates';
 import { Avatar } from '@/components/ui/Avatar';
+import { InstrumentIcons } from '@/components/ui/InstrumentIcons';
+import { addFriend, listFriends } from '@/features/friends/friendsApi';
 import { listRehearsals, type RehearsalSummary } from '@/features/rehearsals/rehearsalsApi';
 import { RehearsalDayCard } from '@/features/rehearsals/RehearsalCard';
 import {
@@ -71,6 +73,13 @@ export default function BandDetailScreen() {
 
   const [selectedMember, setSelectedMember] = useState<BandMember | null>(null);
   const [sheetView, setSheetView] = useState<'actions' | 'profile'>('actions');
+  const friends = useQuery({ queryKey: ['friends'], queryFn: listFriends });
+  const isFriend = (userId: string) =>
+    (friends.data ?? []).some((friend) => friend.userId === userId);
+  const addFriendMutation = useMutation({
+    mutationFn: addFriend,
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['friends'] }),
+  });
   const closeSheet = () => {
     setSelectedMember(null);
     setSheetView('actions');
@@ -302,11 +311,24 @@ export default function BandDetailScreen() {
                   {ROLE_LABEL[selectedMember.role] ?? 'Miembro'} · desde{' '}
                   {formatDateDMY(new Date(selectedMember.joinedAt))}
                 </Text>
-                <Text style={styles.meta}>
-                  {selectedMember.instruments.length > 0
-                    ? selectedMember.instruments.map(instrumentLabel).join(', ')
-                    : 'Sin instrumentos indicados'}
-                </Text>
+                <InstrumentIcons instruments={selectedMember.instruments} />
+                {selectedMember.userId !== me.data?.id ? (
+                  isFriend(selectedMember.userId) ? (
+                    <Text style={styles.meta}>Ya es tu amigo</Text>
+                  ) : (
+                    <Pressable
+                      accessibilityRole="button"
+                      style={styles.sheetAction}
+                      disabled={addFriendMutation.isPending}
+                      onPress={() => addFriendMutation.mutate(selectedMember.userId)}
+                    >
+                      <Text style={styles.sheetText}>Añadir amigo</Text>
+                    </Pressable>
+                  )
+                ) : null}
+                {addFriendMutation.isError ? (
+                  <Text style={styles.error}>{getApiErrorMessage(addFriendMutation.error)}</Text>
+                ) : null}
                 <Pressable
                   accessibilityRole="button"
                   style={styles.sheetAction}
