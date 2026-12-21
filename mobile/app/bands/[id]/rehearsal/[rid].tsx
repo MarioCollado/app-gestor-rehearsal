@@ -19,7 +19,7 @@ import {
   respondRehearsal,
 } from '@/features/rehearsals/rehearsalsApi';
 import { RehearsalEditForm } from '@/features/rehearsals/RehearsalEditForm';
-import { formatTime } from '@/lib/dates';
+import { formatTime, formatWeekdayDate } from '@/lib/dates';
 
 const STATUS_LABEL = {
   PROPOSED: 'Propuesto',
@@ -80,11 +80,7 @@ export default function RehearsalDetailScreen() {
   const data = rehearsal.data;
   const me = data.participants.find((p) => p.userId === user?.id && !p.removed);
   const canRespond = data.status === 'PROPOSED' && !data.expired && !!me;
-  const day = new Date(data.startsAt).toLocaleDateString('es-ES', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  });
+  const day = formatWeekdayDate(data.startsAt);
 
   return (
     <ScrollView contentContainerStyle={styles.container}>

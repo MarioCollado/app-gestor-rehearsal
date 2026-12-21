@@ -6,6 +6,7 @@ import { MyBandInstruments } from '@/features/bands/MyBandInstruments';
 import { instrumentLabel } from '@/lib/instruments';
 import {
   ActivityIndicator,
+  Modal,
   Alert,
   ScrollView,
   Pressable,
@@ -17,7 +18,7 @@ import {
 import { getApiErrorMessage } from '@/api/errors';
 import { Avatar } from '@/components/ui/Avatar';
 import { listRehearsals } from '@/features/rehearsals/rehearsalsApi';
-import { formatTime } from '@/lib/dates';
+import { formatTime, formatWeekdayDate } from '@/lib/dates';
 import {
   changeMemberRole,
   createInvitation,
@@ -61,31 +62,41 @@ export default function BandDetailScreen() {
     }
   };
 
-  const openMemberActions = (member: BandMember) => {
-    if (member.role === 'OWNER') return;
-    const actions: { text: string; style?: 'destructive' | 'cancel'; onPress?: () => void }[] = [];
+  const [selectedMember, setSelectedMember] = useState<BandMember | null>(null);
+
+  const memberActions = (member: BandMember) => {
+    const actions: { key: string; text: string; destructive: boolean; run: () => void }[] = [];
+    if (member.role === 'OWNER') return actions;
     if (isOwner) {
       actions.push({
+        key: 'role',
         text: member.role === 'ADMIN' ? 'Quitar rol de admin' : 'Hacer admin',
-        onPress: () =>
+        destructive: false,
+        run: () =>
           void runManagement(() =>
             changeMemberRole(id, member.userId, member.role === 'ADMIN' ? 'MEMBER' : 'ADMIN'),
           ),
       });
       actions.push({
+        key: 'transfer',
         text: 'Transferir propiedad',
-        onPress: () => void runManagement(() => transferOwnership(id, member.userId)),
+        destructive: false,
+        run: () => void runManagement(() => transferOwnership(id, member.userId)),
       });
     }
     if (canInvite && member.role === 'MEMBER') {
       actions.push({
+        key: 'remove',
         text: 'Expulsar',
-        style: 'destructive',
-        onPress: () => void runManagement(() => removeMember(id, member.userId)),
+        destructive: true,
+        run: () => void runManagement(() => removeMember(id, member.userId)),
       });
     }
-    if (actions.length === 0) return;
-    Alert.alert(member.displayName, undefined, [...actions, { text: 'Cancelar', style: 'cancel' }]);
+    return actions;
+  };
+
+  const openMemberActions = (member: BandMember) => {
+    if (memberActions(member).length > 0) setSelectedMember(member);
   };
 
   const inviteMutation = useMutation({
@@ -140,12 +151,7 @@ export default function BandDetailScreen() {
           onPress={() => router.push(`/bands/${id}/rehearsal/${r.id}` as Href)}
         >
           <Text style={styles.memberName}>
-            {new Date(r.startsAt).toLocaleDateString('es-ES', {
-              weekday: 'short',
-              day: 'numeric',
-              month: 'short',
-            })}{' '}
-            {formatTime(r.startsAt)}–{formatTime(r.endsAt)}
+            {formatWeekdayDate(r.startsAt)} {formatTime(r.startsAt)}–{formatTime(r.endsAt)}
           </Text>
           <Text style={styles.meta}>
             {r.status === 'CONFIRMED'
@@ -256,11 +262,64 @@ export default function BandDetailScreen() {
       {leaveMutation.isError ? (
         <Text style={styles.error}>{getApiErrorMessage(leaveMutation.error)}</Text>
       ) : null}
+      <Modal
+        visible={selectedMember !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setSelectedMember(null)}
+      >
+        <View style={styles.overlay}>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => setSelectedMember(null)}
+            accessibilityLabel="Cerrar acciones"
+          />
+          <View style={styles.sheet}>
+            <Text style={styles.sheetTitle}>{selectedMember?.displayName}</Text>
+            {selectedMember
+              ? memberActions(selectedMember).map((action) => (
+                  <Pressable
+                    key={action.key}
+                    accessibilityRole="button"
+                    style={styles.sheetAction}
+                    onPress={() => {
+                      setSelectedMember(null);
+                      action.run();
+                    }}
+                  >
+                    <Text style={action.destructive ? styles.sheetDanger : styles.sheetText}>
+                      {action.text}
+                    </Text>
+                  </Pressable>
+                ))
+              : null}
+            <Pressable
+              accessibilityRole="button"
+              style={styles.sheetAction}
+              onPress={() => setSelectedMember(null)}
+            >
+              <Text style={styles.sheetText}>Cancelar</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' },
+  sheet: {
+    backgroundColor: '#ffffff',
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    padding: 16,
+    gap: 4,
+  },
+  sheetTitle: { fontSize: 16, fontWeight: '600', color: '#111827', paddingVertical: 8 },
+  sheetAction: { minHeight: 48, justifyContent: 'center' },
+  sheetText: { fontSize: 16, color: '#111827' },
+  sheetDanger: { fontSize: 16, color: '#b91c1c' },
   container: { flexGrow: 1, padding: 20, gap: 10, backgroundColor: '#ffffff' },
   center: { flex: 1 },
   title: { fontSize: 22, fontWeight: '700', color: '#111827' },

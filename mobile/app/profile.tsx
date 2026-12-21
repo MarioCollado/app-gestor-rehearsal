@@ -27,7 +27,7 @@ import { Button } from '@/components/ui/Button';
 import { INSTRUMENTS, type Instrument } from '@/lib/instruments';
 import { TimezonePicker } from '@/features/auth/TimezonePicker';
 import { useTheme, type ThemePreference } from '@/theme/ThemeProvider';
-import { toIsoDate } from '@/lib/dates';
+import { formatIsoDateDMY, toIsoDate } from '@/lib/dates';
 import type { Gender, UserProfile } from '@/features/auth/types';
 
 const GENDERS: { value: Gender; label: string }[] = [
@@ -260,7 +260,7 @@ function ProfileForm(props: { profile: UserProfile; onSaved: () => void }) {
         <View style={styles.row}>
           <Pressable style={[styles.input, styles.flex]} onPress={() => setShowBirthPicker(true)}>
             <Text style={birthDate ? styles.valueText : styles.placeholderText}>
-              {birthDate || 'Seleccionar fecha'}
+              {birthDate ? formatIsoDateDMY(birthDate) : 'Seleccionar fecha'}
             </Text>
           </Pressable>
           {birthDate ? (

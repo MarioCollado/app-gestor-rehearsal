@@ -35,3 +35,24 @@ export function minutesToHhmm(total: number): string {
   const minutes = total % 60;
   return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
 }
+
+const WEEKDAYS_ES = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+
+/** Fecha local como DD/MM/YYYY. */
+export function formatDateDMY(date: Date): string {
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  return `${day}/${month}/${date.getFullYear()}`;
+}
+
+/** Fecha YYYY-MM-DD (de la API) como DD/MM/YYYY. */
+export function formatIsoDateDMY(iso: string): string {
+  const [year, month, day] = iso.split('-');
+  return `${day}/${month}/${year}`;
+}
+
+/** Día de la semana y fecha local de un instante ISO: "lun 22/12/2026". */
+export function formatWeekdayDate(iso: string): string {
+  const date = new Date(iso);
+  return `${WEEKDAYS_ES[date.getDay()]} ${formatDateDMY(date)}`;
+}

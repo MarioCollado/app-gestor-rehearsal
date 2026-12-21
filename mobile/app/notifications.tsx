@@ -11,7 +11,7 @@ import {
   type AppNotification,
   type NotificationType,
 } from '@/features/notifications/notificationsApi';
-import { formatTime } from '@/lib/dates';
+import { formatTime, formatWeekdayDate } from '@/lib/dates';
 import { fontSize, hitSize, radius, space, type ThemeColors } from '@/theme/tokens';
 
 const TITLES: Record<NotificationType, string> = {
@@ -76,7 +76,7 @@ function NotificationCard({ item, onRead }: { item: AppNotification; onRead: () 
       <Text style={styles.title}>{TITLES[item.type]}</Text>
       {startsAt ? (
         <Text style={styles.meta}>
-          {startsAt.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}
+          {formatWeekdayDate(item.payload.startsAt ?? '')}
           {' · '}
           {formatTime(item.payload.startsAt ?? '')}
         </Text>
