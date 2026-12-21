@@ -73,7 +73,7 @@ export default function MyCalendarScreen() {
               setMonthStart(new Date(monthStart.getFullYear(), monthStart.getMonth() - 1, 1))
             }
           >
-            <Text style={styles.nav}>‹ Anterior</Text>
+            <Text style={styles.nav}>Anterior</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -83,7 +83,7 @@ export default function MyCalendarScreen() {
               setMonthStart(new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 1))
             }
           >
-            <Text style={styles.nav}>Siguiente ›</Text>
+            <Text style={styles.nav}>Siguiente</Text>
           </Pressable>
         </View>
       </Card>

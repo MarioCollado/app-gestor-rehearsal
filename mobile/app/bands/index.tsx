@@ -23,17 +23,12 @@ export default function BandsScreen() {
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <View style={styles.grid}>
-        <BentoLink href="/bands/new" title="Crear grupo" initial="+" detail="Nuevo grupo" />
-        <BentoLink
-          href="/bands/join"
-          title="Unirse con código"
-          initial="U"
-          detail="Grupo existente"
-        />
+        <BentoLink href="/bands/new" title="Crear grupo" />
+        <BentoLink href="/bands/join" title="Unirse con código" />
       </View>
       {bands.isError ? <ErrorState message={getApiErrorMessage(bands.error)} /> : null}
       {!bands.isError && bands.data?.length === 0 ? (
-        <EmptyState message="Todavía no perteneces a ningún grupo. Crea uno o únete con un código." />
+        <EmptyState message="Aún no tienes grupos. Crea uno o únete con un código." />
       ) : null}
       <View style={styles.grid}>
         {(bands.data ?? []).map((band) => (
@@ -41,7 +36,6 @@ export default function BandsScreen() {
             key={band.id}
             href={`/bands/${band.id}` as Href}
             title={band.name}
-            initial={band.name.charAt(0).toUpperCase()}
             detail={ROLE_LABEL[band.role] ?? 'Miembro'}
           />
         ))}

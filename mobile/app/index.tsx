@@ -9,7 +9,7 @@ import { useThemedStyles } from '@/components/ui/useThemedStyles';
 import { getMe } from '@/features/auth/authApi';
 import { useSession } from '@/features/auth/SessionProvider';
 import { listNotifications } from '@/features/notifications/notificationsApi';
-import { fontSize, hitSize, radius, space, type ThemeColors } from '@/theme/tokens';
+import { fontSize, space, type ThemeColors } from '@/theme/tokens';
 
 export default function HomeScreen() {
   const styles = useThemedStyles(makeStyles);
@@ -24,27 +24,17 @@ export default function HomeScreen() {
       {profile.isError ? <ErrorState message={getApiErrorMessage(profile.error)} /> : null}
       {profile.data ? (
         <Card style={styles.hero}>
-          <View style={styles.identity}>
-            <View style={styles.initialBox}>
-              <Text style={styles.initial}>{profile.data.displayName.charAt(0).toUpperCase()}</Text>
-            </View>
-            <Text style={styles.name}>{profile.data.displayName}</Text>
-          </View>
+          <Text style={styles.name}>{profile.data.displayName}</Text>
           <Text style={styles.meta}>{profile.data.email}</Text>
           <Text style={styles.meta}>Zona horaria: {profile.data.timezone}</Text>
         </Card>
       ) : null}
       <View style={styles.grid}>
-        <BentoLink href="/bands" title="Mis grupos" initial="G" detail="Grupos" />
-        <BentoLink href="/availability" title="Mi disponibilidad" initial="D" detail="Semana" />
-        <BentoLink href="/my-calendar" title="Mi calendario" initial="C" detail="Ensayos" />
-        <BentoLink
-          href="/notifications"
-          title="Notificaciones"
-          initial="N"
-          detail={`${unread} sin leer`}
-        />
-        <BentoLink href="/profile" title="Mi perfil" initial="P" detail="Datos y apariencia" full />
+        <BentoLink href="/bands" title="Mis grupos" />
+        <BentoLink href="/availability" title="Mi disponibilidad" />
+        <BentoLink href="/my-calendar" title="Mi calendario" />
+        <BentoLink href="/notifications" title="Notificaciones" detail={`${unread} sin leer`} />
+        <BentoLink href="/profile" title="Mi perfil" full />
       </View>
       <Button label="Cerrar sesión" variant="secondary" onPress={() => void signOut()} />
     </ScrollView>
@@ -54,16 +44,6 @@ export default function HomeScreen() {
 function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
     container: { padding: space.lg, gap: space.md, backgroundColor: c.background, flexGrow: 1 },
-    identity: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-    initialBox: {
-      width: hitSize,
-      height: hitSize,
-      borderRadius: radius.control,
-      backgroundColor: c.surfaceSecondary,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    initial: { color: c.textPrimary, fontSize: fontSize.subtitle, fontWeight: '600' },
     hero: { padding: space.xl, gap: space.xs },
     name: { fontSize: fontSize.title, fontWeight: '600', color: c.textPrimary },
     meta: { fontSize: fontSize.caption, color: c.textSecondary },

@@ -1,6 +1,6 @@
 import { Link, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
 import { fontSize, hitSize, radius, space, type ThemeColors } from '@/theme/tokens';
 import { useThemedStyles } from './useThemedStyles';
 
@@ -8,13 +8,11 @@ export function BentoLink({
   href,
   title,
   detail,
-  initial,
   full = false,
 }: {
   href: Href;
   title: string;
-  detail: string;
-  initial: string;
+  detail?: string;
   full?: boolean;
 }) {
   const styles = useThemedStyles(makeStyles);
@@ -23,7 +21,7 @@ export function BentoLink({
     <Link href={href} asChild>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={title}
+        accessibilityLabel={detail ? `${title}, ${detail}` : title}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         style={({ pressed }) => [
@@ -33,11 +31,8 @@ export function BentoLink({
           pressed && styles.pressed,
         ]}
       >
-        <View style={styles.initialBox}>
-          <Text style={styles.initial}>{initial}</Text>
-        </View>
         <Text style={styles.title}>{title}</Text>
-        <Text style={styles.detail}>{detail}</Text>
+        {detail ? <Text style={styles.detail}>{detail}</Text> : null}
       </Pressable>
     </Link>
   );
@@ -46,9 +41,10 @@ export function BentoLink({
 function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
     card: {
-      minHeight: hitSize,
+      minHeight: Math.max(hitSize, 88),
       padding: space.lg,
       gap: space.xs,
+      justifyContent: 'space-between',
       borderRadius: radius.card,
       borderWidth: 1,
       borderColor: c.border,
@@ -56,16 +52,6 @@ function makeStyles(c: ThemeColors) {
     },
     half: { flexBasis: '46%', flexGrow: 1 },
     full: { flexBasis: '100%' },
-    initialBox: {
-      width: hitSize,
-      height: hitSize,
-      borderRadius: radius.control,
-      backgroundColor: c.surfaceSecondary,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginBottom: space.sm,
-    },
-    initial: { color: c.textPrimary, fontSize: fontSize.subtitle, fontWeight: '600' },
     title: { color: c.textPrimary, fontSize: fontSize.body, fontWeight: '600' },
     detail: { color: c.textSecondary, fontSize: fontSize.caption, fontWeight: '400' },
     focused: { borderColor: c.textPrimary },
