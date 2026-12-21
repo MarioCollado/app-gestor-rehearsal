@@ -8,7 +8,7 @@ export default function BandsLayout() {
       <Stack.Screen name="index" options={{ title: 'Mis grupos' }} />
       <Stack.Screen name="new" options={{ title: 'Nuevo grupo' }} />
       <Stack.Screen name="join" options={{ title: 'Unirse con código' }} />
-      <Stack.Screen name="[id]" options={{ title: 'Grupo' }} />
+      <Stack.Screen name="[id]" options={{ headerShown: false }} />
     </Stack>
   );
 }

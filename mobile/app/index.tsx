@@ -47,6 +47,6 @@ function makeStyles(c: ThemeColors) {
     hero: { padding: space.xl, gap: space.xs },
     name: { fontSize: fontSize.title, fontWeight: '600', color: c.textPrimary },
     meta: { fontSize: fontSize.caption, color: c.textSecondary },
-    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
+    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xl },
   });
 }

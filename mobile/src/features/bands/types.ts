@@ -13,6 +13,7 @@ export interface BandMember {
   displayName: string;
   role: BandRole;
   joinedAt: string;
+  avatarUpdatedAt: string | null;
 }
 
 export interface CreatedInvitation {

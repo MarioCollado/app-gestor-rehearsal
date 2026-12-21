@@ -12,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import { getApiErrorMessage } from '@/api/errors';
+import { Avatar } from '@/components/ui/Avatar';
 import { listRehearsals } from '@/features/rehearsals/rehearsalsApi';
 import { formatTime } from '@/lib/dates';
 import {
@@ -200,11 +201,26 @@ export default function BandDetailScreen() {
         data={members.data}
         keyExtractor={(member) => member.userId}
         renderItem={({ item }) => (
-          <Pressable style={styles.member} onPress={() => openMemberActions(item)}>
-            <Text style={styles.memberName}>{item.displayName}</Text>
-            <Text style={styles.meta}>
-              {item.role === 'OWNER' ? 'Propietario' : item.role === 'ADMIN' ? 'Admin' : 'Miembro'}
-            </Text>
+          <Pressable
+            style={[styles.member, styles.memberRow]}
+            onPress={() => openMemberActions(item)}
+          >
+            <Avatar
+              userId={item.userId}
+              displayName={item.displayName}
+              avatarUpdatedAt={item.avatarUpdatedAt}
+              size={40}
+            />
+            <View style={styles.memberText}>
+              <Text style={styles.memberName}>{item.displayName}</Text>
+              <Text style={styles.meta}>
+                {item.role === 'OWNER'
+                  ? 'Propietario'
+                  : item.role === 'ADMIN'
+                    ? 'Admin'
+                    : 'Miembro'}
+              </Text>
+            </View>
           </Pressable>
         )}
       />
@@ -255,4 +271,6 @@ const styles = StyleSheet.create({
   inviteCode: { fontSize: 22, fontWeight: '700', letterSpacing: 2, color: '#111827' },
   member: { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#e5e7eb' },
   memberName: { fontSize: 16, color: '#111827' },
+  memberRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  memberText: { flex: 1, gap: 2 },
 });

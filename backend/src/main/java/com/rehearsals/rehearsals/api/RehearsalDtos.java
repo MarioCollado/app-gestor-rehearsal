@@ -29,7 +29,8 @@ public final class RehearsalDtos {
             @Size(max = 2000) String description) {
     }
 
-    public record ParticipantDto(UUID userId, String displayName, String response, boolean removed) {
+    public record ParticipantDto(
+            UUID userId, String displayName, String response, boolean removed, Instant avatarUpdatedAt) {
     }
 
     public record WarningDto(String code, String message) {

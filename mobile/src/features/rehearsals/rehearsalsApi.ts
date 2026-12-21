@@ -15,6 +15,7 @@ export interface Participant {
   displayName: string;
   response: 'PENDING' | 'ACCEPTED' | 'DECLINED';
   removed: boolean;
+  avatarUpdatedAt: string | null;
 }
 
 export interface Warning {

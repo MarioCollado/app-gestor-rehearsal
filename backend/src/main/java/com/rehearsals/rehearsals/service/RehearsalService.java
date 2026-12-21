@@ -327,7 +327,10 @@ public class RehearsalService {
                                 ? profiles.get(response.getUserId()).displayName()
                                 : "Usuario",
                         response.getStatus().name(),
-                        !response.isActive()))
+                        !response.isActive(),
+                        profiles.containsKey(response.getUserId())
+                                ? profiles.get(response.getUserId()).avatarUpdatedAt()
+                                : null))
                 .toList();
         return new RehearsalDetail(
                 rehearsal.getId(),

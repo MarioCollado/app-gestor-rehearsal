@@ -45,7 +45,8 @@ export async function uploadAvatar(uri: string): Promise<UserProfile> {
   const form = new FormData();
   form.append('file', { uri, name: 'avatar.jpg', type: 'image/jpeg' } as unknown as Blob);
   const { data } = await apiClient.put<UserProfile>('/users/me/avatar', form, {
-    headers: { 'Content-Type': 'multipart/form-data' },
+    // Content-Type undefined: RN añade multipart con su boundary; el default JSON de apiClient lo rompería.
+    headers: { 'Content-Type': undefined },
     transformRequest: [(body) => body],
   });
   return data;

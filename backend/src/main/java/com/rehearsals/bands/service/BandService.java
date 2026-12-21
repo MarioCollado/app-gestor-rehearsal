@@ -98,7 +98,10 @@ public class BandService {
                                 ? profiles.get(member.getUserId()).displayName()
                                 : "Usuario",
                         member.getRole(),
-                        member.getJoinedAt()))
+                        member.getJoinedAt(),
+                        profiles.containsKey(member.getUserId())
+                                ? profiles.get(member.getUserId()).avatarUpdatedAt()
+                                : null))
                 .toList();
     }
 

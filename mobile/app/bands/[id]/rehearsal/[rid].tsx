@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { getApiErrorMessage } from '@/api/errors';
+import { Avatar } from '@/components/ui/Avatar';
 import { useSession } from '@/features/auth/SessionProvider';
 import {
   cancelRehearsal,
@@ -132,10 +133,18 @@ export default function RehearsalDetailScreen() {
       <Text style={styles.section}>Participantes</Text>
       {data.participants.map((p) => (
         <View key={p.userId} style={styles.participant}>
-          <Text style={styles.name}>
-            {p.displayName}
-            {p.removed ? ' (ha salido)' : ''}
-          </Text>
+          <View style={styles.personRow}>
+            <Avatar
+              userId={p.userId}
+              displayName={p.displayName}
+              avatarUpdatedAt={p.avatarUpdatedAt}
+              size={36}
+            />
+            <Text style={styles.name}>
+              {p.displayName}
+              {p.removed ? ' (ha salido)' : ''}
+            </Text>
+          </View>
           <Text style={styles.meta}>{RESPONSE_LABEL[p.response]}</Text>
         </View>
       ))}
@@ -196,6 +205,12 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   buttonText: { color: '#ffffff', fontSize: 16, fontWeight: '600' },
-  participant: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8 },
+  participant: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 8,
+  },
+  personRow: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 },
   name: { fontSize: 15, color: '#111827' },
 });
