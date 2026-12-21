@@ -101,7 +101,8 @@ public class BandService {
                         member.getJoinedAt(),
                         profiles.containsKey(member.getUserId())
                                 ? profiles.get(member.getUserId()).avatarUpdatedAt()
-                                : null))
+                                : null,
+                        member.getInstruments().stream().sorted().toList()))
                 .toList();
     }
 

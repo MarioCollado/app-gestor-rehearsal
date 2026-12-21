@@ -1,6 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
+import { getMe } from '@/features/auth/authApi';
+import { MyBandInstruments } from '@/features/bands/MyBandInstruments';
+import { instrumentLabel } from '@/lib/instruments';
 import {
   ActivityIndicator,
   Alert,
@@ -34,6 +37,8 @@ export default function BandDetailScreen() {
 
   const band = useQuery({ queryKey: ['bands', id], queryFn: () => getBand(id) });
   const members = useQuery({ queryKey: ['bands', id, 'members'], queryFn: () => listMembers(id) });
+  const me = useQuery({ queryKey: ['users', 'me'], queryFn: getMe });
+  const myMember = members.data?.find((member) => member.userId === me.data?.id);
 
   const today = new Date();
   const in30 = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 30);
@@ -220,11 +225,25 @@ export default function BandDetailScreen() {
                     ? 'Admin'
                     : 'Miembro'}
               </Text>
+              {item.instruments.length > 0 ? (
+                <Text style={styles.meta}>{item.instruments.map(instrumentLabel).join(', ')}</Text>
+              ) : null}
             </View>
           </Pressable>
         )}
       />
 
+      {me.data && myMember ? (
+        <View style={styles.myInstruments}>
+          <Text style={styles.sectionTitle}>Mis instrumentos en este grupo</Text>
+          <MyBandInstruments
+            key={myMember.instruments.join(',')}
+            bandId={id}
+            profileInstruments={me.data.instruments}
+            bandInstruments={myMember.instruments}
+          />
+        </View>
+      ) : null}
       {band.data.role !== 'OWNER' ? (
         <Pressable
           style={styles.dangerButton}
@@ -273,4 +292,5 @@ const styles = StyleSheet.create({
   memberName: { fontSize: 16, color: '#111827' },
   memberRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   memberText: { flex: 1, gap: 2 },
+  myInstruments: { gap: 8 },
 });

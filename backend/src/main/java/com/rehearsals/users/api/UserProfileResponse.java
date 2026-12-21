@@ -2,6 +2,8 @@ package com.rehearsals.users.api;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import com.rehearsals.instruments.domain.Instrument;
+import java.util.List;
 import java.util.UUID;
 
 /** avatarUpdatedAt es null si no hay foto; el móvil lo usa también para evitar caché obsoleta. */
@@ -13,5 +15,6 @@ public record UserProfileResponse(
         LocalDate birthDate,
         Integer age,
         String gender,
-        Instant avatarUpdatedAt) {
+        Instant avatarUpdatedAt,
+        List<Instrument> instruments) {
 }

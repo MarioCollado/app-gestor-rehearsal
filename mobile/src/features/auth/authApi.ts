@@ -1,3 +1,4 @@
+import type { Instrument } from '@/lib/instruments';
 import { API_BASE_URL, apiClient, getAccessToken } from '@/api/client';
 import type { AuthTokens, UserProfile } from './types';
 
@@ -44,6 +45,11 @@ export async function updateMe(input: UpdateMeInput): Promise<UserProfile> {
  * Sube la foto (JPEG o PNG). Se usa fetch y no axios: fetch en React Native añade el boundary
  * del multipart; axios con el Content-Type por defecto de apiClient lo rompe.
  */
+export async function updateMyInstruments(instruments: Instrument[]): Promise<UserProfile> {
+  const { data } = await apiClient.put<UserProfile>('/users/me/instruments', { instruments });
+  return data;
+}
+
 export async function uploadAvatar(uri: string): Promise<UserProfile> {
   const form = new FormData();
   form.append('file', { uri, name: 'avatar.jpg', type: 'image/jpeg' } as unknown as Blob);

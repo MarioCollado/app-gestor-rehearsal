@@ -1,3 +1,4 @@
+import { instrumentLabel } from '@/lib/instruments';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -34,6 +35,11 @@ export default function HomeScreen() {
           />
           <Text style={styles.name}>{profile.data.displayName}</Text>
           <Text style={styles.meta}>{profile.data.email}</Text>
+          {profile.data.instruments.length > 0 ? (
+            <Text style={styles.meta}>
+              {profile.data.instruments.map(instrumentLabel).join(' · ')}
+            </Text>
+          ) : null}
           <Text style={styles.meta}>Zona horaria: {profile.data.timezone}</Text>
           <Link href="/profile" style={styles.link}>
             Editar perfil y foto

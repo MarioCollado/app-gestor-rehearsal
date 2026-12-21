@@ -1,3 +1,5 @@
+import type { Instrument } from '@/lib/instruments';
+
 export type BandRole = 'OWNER' | 'ADMIN' | 'MEMBER';
 
 export interface Band {
@@ -14,6 +16,7 @@ export interface BandMember {
   role: BandRole;
   joinedAt: string;
   avatarUpdatedAt: string | null;
+  instruments: Instrument[];
 }
 
 export interface CreatedInvitation {

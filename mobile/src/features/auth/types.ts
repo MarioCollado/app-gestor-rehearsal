@@ -1,3 +1,4 @@
+import type { Instrument } from '@/lib/instruments';
 export type Gender = 'MALE' | 'FEMALE' | 'OTHER';
 
 export type UserProfile = {
@@ -10,6 +11,7 @@ export type UserProfile = {
   gender: Gender | null;
   /** null si no hay foto. Se usa también como versión para evitar caché obsoleta. */
   avatarUpdatedAt: string | null;
+  instruments: Instrument[];
 };
 
 export type AuthTokens = {

@@ -21,7 +21,10 @@ import { ErrorState, LoadingState } from '@/components/ui/StateView';
 import { useThemedStyles } from '@/components/ui/useThemedStyles';
 import { fontSize, hitSize, radius, space, type ThemeColors } from '@/theme/tokens';
 import { getApiErrorMessage } from '@/api/errors';
-import { getMe, updateMe, uploadAvatar } from '@/features/auth/authApi';
+import { getMe, updateMe, updateMyInstruments, uploadAvatar } from '@/features/auth/authApi';
+import { InstrumentChips } from '@/components/ui/InstrumentChips';
+import { Button } from '@/components/ui/Button';
+import { INSTRUMENTS, type Instrument } from '@/lib/instruments';
 import { TimezonePicker } from '@/features/auth/TimezonePicker';
 import { useTheme, type ThemePreference } from '@/theme/ThemeProvider';
 import { toIsoDate } from '@/lib/dates';
@@ -123,6 +126,12 @@ export default function ProfileScreen() {
       <Card>
         <Text style={styles.sectionTitle}>Apariencia</Text>
         <AppearanceSection />
+      </Card>
+      <Card>
+        <InstrumentsSection
+          key={profile.data.instruments.join(',')}
+          selected={profile.data.instruments}
+        />
       </Card>
       <Card>
         <Text style={styles.sectionTitle}>Datos</Text>
@@ -359,6 +368,7 @@ function makeStyles(c: ThemeColors) {
       marginBottom: space.sm,
     },
     form: { gap: space.lg },
+    hint: { fontSize: fontSize.caption, color: c.textSecondary },
     field: { gap: space.xs },
     label: { fontSize: fontSize.label, color: c.textSecondary },
     input: {
@@ -410,4 +420,32 @@ function makeStyles(c: ThemeColors) {
     },
     buttonText: { color: c.onPrimary, fontSize: fontSize.body, fontWeight: '600' },
   });
+}
+
+function InstrumentsSection({ selected }: { selected: Instrument[] }) {
+  const styles = useThemedStyles(makeStyles);
+  const queryClient = useQueryClient();
+  const [value, setValue] = useState<Instrument[]>(selected);
+  const dirty = value.length !== selected.length || value.some((code) => !selected.includes(code));
+
+  const save = useMutation({
+    mutationFn: () => updateMyInstruments(value),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['users', 'me'] }),
+    onError: (error) =>
+      Alert.alert('No se pudieron guardar los instrumentos', getApiErrorMessage(error)),
+  });
+
+  return (
+    <View style={styles.form}>
+      <Text style={styles.sectionTitle}>Instrumentos</Text>
+      <Text style={styles.hint}>Elige todos los que tocas. Se verán en tu perfil.</Text>
+      <InstrumentChips options={INSTRUMENTS} selected={value} onChange={setValue} />
+      <Button
+        label="Guardar instrumentos"
+        onPress={() => save.mutate()}
+        disabled={!dirty}
+        loading={save.isPending}
+      />
+    </View>
+  );
 }

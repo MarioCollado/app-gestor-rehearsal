@@ -17,6 +17,8 @@ import java.time.ZoneId;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
+import com.rehearsals.instruments.domain.Instrument;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -97,6 +99,19 @@ public class UserService {
                 .collect(Collectors.toMap(User::getId, UserService::toResponse));
     }
 
+    /** Instrumentos del perfil. */
+    @Transactional(readOnly = true)
+    public Set<Instrument> instrumentsOf(UUID userId) {
+        return findActiveUser(userId).getInstruments();
+    }
+
+    @Transactional
+    public UserProfileResponse replaceInstruments(UUID userId, Set<Instrument> instruments) {
+        User user = findActiveUser(userId);
+        user.replaceInstruments(instruments, Instant.now());
+        return toResponse(user);
+    }
+
     public static void validateTimezone(String timezone) {
         try {
             ZoneId.of(timezone);
@@ -121,7 +136,8 @@ public class UserService {
                 user.getBirthDate(),
                 age,
                 user.getGender() == null ? null : user.getGender().name(),
-                user.getAvatarUpdatedAt());
+                user.getAvatarUpdatedAt(),
+                user.getInstruments().stream().sorted().toList());
     }
 
     private User findActiveUser(UUID userId) {

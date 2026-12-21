@@ -2,6 +2,8 @@ package com.rehearsals.bands.api;
 
 import com.rehearsals.auth.security.AuthenticatedUser;
 import com.rehearsals.bands.service.BandService;
+import com.rehearsals.instruments.api.InstrumentsRequest;
+import com.rehearsals.instruments.service.InstrumentService;
 import com.rehearsals.invitations.api.CreatedInvitationResponse;
 import com.rehearsals.invitations.service.InvitationService;
 import jakarta.validation.Valid;
@@ -12,6 +14,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -25,8 +28,13 @@ public class BandController {
 
     private final BandService bandService;
     private final InvitationService invitationService;
+    private final InstrumentService instrumentService;
 
-    public BandController(BandService bandService, InvitationService invitationService) {
+    public BandController(
+            BandService bandService,
+            InvitationService invitationService,
+            InstrumentService instrumentService) {
+        this.instrumentService = instrumentService;
         this.bandService = bandService;
         this.invitationService = invitationService;
     }
@@ -66,6 +74,15 @@ public class BandController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID bandId) {
         bandService.delete(bandId, user.userId());
+    }
+
+    @PutMapping("/{bandId}/members/me/instruments")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void updateMyInstruments(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable UUID bandId,
+            @Valid @RequestBody InstrumentsRequest request) {
+        instrumentService.replaceForBand(bandId, user.userId(), request.instruments());
     }
 
     @PatchMapping("/{bandId}/members/{userId}")

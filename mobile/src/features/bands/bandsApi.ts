@@ -1,3 +1,4 @@
+import type { Instrument } from '@/lib/instruments';
 import { apiClient } from '@/api/client';
 import type { Band, BandMember, CreatedInvitation } from '@/features/bands/types';
 
@@ -14,6 +15,13 @@ export async function getBand(bandId: string): Promise<Band> {
 export async function listMembers(bandId: string): Promise<BandMember[]> {
   const { data } = await apiClient.get<BandMember[]>(`/bands/${bandId}/members`);
   return data;
+}
+
+export async function updateMyBandInstruments(
+  bandId: string,
+  instruments: Instrument[],
+): Promise<void> {
+  await apiClient.put(`/bands//members/me/instruments`, { instruments });
 }
 
 export async function createBand(input: { name: string; timezone: string }): Promise<Band> {

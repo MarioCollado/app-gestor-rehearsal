@@ -7,6 +7,14 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import com.rehearsals.instruments.domain.Instrument;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 @Entity
@@ -41,6 +49,12 @@ public class BandMember {
 
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "band_member_instruments", joinColumns = @JoinColumn(name = "member_id"))
+    @Enumerated(EnumType.STRING)
+    @Column(name = "instrument", nullable = false, length = 30)
+    private Set<Instrument> instruments = new HashSet<>();
 
     protected BandMember() {
     }
@@ -100,5 +114,20 @@ public class BandMember {
 
     public Instant getJoinedAt() {
         return joinedAt;
+    }
+
+    public Set<Instrument> getInstruments() {
+        return Collections.unmodifiableSet(instruments);
+    }
+
+    public void replaceInstruments(Set<Instrument> newInstruments, Instant now) {
+        instruments.clear();
+        instruments.addAll(newInstruments);
+        this.updatedAt = now;
+    }
+
+    /** Quita los instrumentos que ya no están en el perfil. */
+    public void retainInstruments(Set<Instrument> allowed) {
+        instruments.retainAll(allowed);
     }
 }
