@@ -21,7 +21,7 @@ export async function updateMyBandInstruments(
   bandId: string,
   instruments: Instrument[],
 ): Promise<void> {
-  await apiClient.put(`/bands//members/me/instruments`, { instruments });
+  await apiClient.put(`/bands/${bandId}/members/me/instruments`, { instruments });
 }
 
 export async function createBand(input: { name: string; timezone: string }): Promise<Band> {
