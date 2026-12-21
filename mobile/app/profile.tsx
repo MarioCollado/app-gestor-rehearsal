@@ -6,7 +6,6 @@ import { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  Image,
   Platform,
   Pressable,
   ScrollView,
@@ -15,12 +14,12 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { Avatar } from '@/components/ui/Avatar';
 import { Card } from '@/components/ui/Card';
 import { ErrorState, LoadingState } from '@/components/ui/StateView';
 import { useThemedStyles } from '@/components/ui/useThemedStyles';
 import { fontSize, hitSize, radius, space, type ThemeColors } from '@/theme/tokens';
 import { getApiErrorMessage } from '@/api/errors';
-import { API_BASE_URL, getAccessToken } from '@/api/client';
 import { getMe, updateMe, uploadAvatar } from '@/features/auth/authApi';
 import { TimezonePicker } from '@/features/auth/TimezonePicker';
 import { useTheme, type ThemePreference } from '@/theme/ThemeProvider';
@@ -137,26 +136,15 @@ export default function ProfileScreen() {
 
 function AvatarSection(props: { profile: UserProfile; uploading: boolean; onPick: () => void }) {
   const styles = useThemedStyles(makeStyles);
-  const token = getAccessToken();
   const hasAvatar = props.profile.avatarUpdatedAt !== null;
-  const source = hasAvatar
-    ? {
-        uri: `${API_BASE_URL}/users/${props.profile.id}/avatar?v=${encodeURIComponent(props.profile.avatarUpdatedAt ?? '')}`,
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-      }
-    : null;
-
   return (
     <View style={styles.avatarRow}>
-      {source ? (
-        <Image source={source} style={styles.avatar} />
-      ) : (
-        <View style={[styles.avatar, styles.avatarEmpty]}>
-          <Text style={styles.avatarInitial}>
-            {props.profile.displayName.charAt(0).toUpperCase()}
-          </Text>
-        </View>
-      )}
+      <Avatar
+        userId={props.profile.id}
+        displayName={props.profile.displayName}
+        avatarUpdatedAt={props.profile.avatarUpdatedAt}
+        size={96}
+      />
       <Pressable style={styles.secondary} onPress={props.onPick} disabled={props.uploading}>
         {props.uploading ? (
           <ActivityIndicator />

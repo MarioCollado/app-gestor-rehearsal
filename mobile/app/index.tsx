@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
+import { Link } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Avatar } from '@/components/ui/Avatar';
 import { getApiErrorMessage } from '@/api/errors';
 import { BentoLink } from '@/components/ui/BentoLink';
 import { Button } from '@/components/ui/Button';
@@ -24,9 +26,18 @@ export default function HomeScreen() {
       {profile.isError ? <ErrorState message={getApiErrorMessage(profile.error)} /> : null}
       {profile.data ? (
         <Card style={styles.hero}>
+          <Avatar
+            userId={profile.data.id}
+            displayName={profile.data.displayName}
+            avatarUpdatedAt={profile.data.avatarUpdatedAt}
+            size={104}
+          />
           <Text style={styles.name}>{profile.data.displayName}</Text>
           <Text style={styles.meta}>{profile.data.email}</Text>
           <Text style={styles.meta}>Zona horaria: {profile.data.timezone}</Text>
+          <Link href="/profile" style={styles.link}>
+            Editar perfil y foto
+          </Link>
         </Card>
       ) : null}
       <View style={styles.grid}>
@@ -44,7 +55,13 @@ export default function HomeScreen() {
 function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
     container: { padding: space.lg, gap: space.md, backgroundColor: c.background, flexGrow: 1 },
-    hero: { padding: space.xl, gap: space.xs },
+    hero: { padding: space.xl, gap: space.xs, alignItems: 'center' },
+    link: {
+      fontSize: fontSize.label,
+      color: c.textPrimary,
+      fontWeight: '500',
+      paddingVertical: space.sm,
+    },
     name: { fontSize: fontSize.title, fontWeight: '600', color: c.textPrimary },
     meta: { fontSize: fontSize.caption, color: c.textSecondary },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xl },

@@ -1,4 +1,4 @@
-import { apiClient } from '@/api/client';
+import { API_BASE_URL, apiClient, getAccessToken } from '@/api/client';
 import type { AuthTokens, UserProfile } from './types';
 
 export async function login(email: string, password: string): Promise<AuthTokens> {
@@ -40,14 +40,22 @@ export async function updateMe(input: UpdateMeInput): Promise<UserProfile> {
   return data;
 }
 
-/** Sube la foto (JPEG o PNG) como multipart. El servidor valida el formato real y el tamaño (2 MB). */
+/**
+ * Sube la foto (JPEG o PNG). Se usa fetch y no axios: fetch en React Native añade el boundary
+ * del multipart; axios con el Content-Type por defecto de apiClient lo rompe.
+ */
 export async function uploadAvatar(uri: string): Promise<UserProfile> {
   const form = new FormData();
   form.append('file', { uri, name: 'avatar.jpg', type: 'image/jpeg' } as unknown as Blob);
-  const { data } = await apiClient.put<UserProfile>('/users/me/avatar', form, {
-    // Content-Type undefined: RN añade multipart con su boundary; el default JSON de apiClient lo rompería.
-    headers: { 'Content-Type': undefined },
-    transformRequest: [(body) => body],
+  const token = getAccessToken();
+  const response = await fetch(`${API_BASE_URL}/users/me/avatar`, {
+    method: 'PUT',
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: form,
   });
-  return data;
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as { detail?: string } | null;
+    throw new Error(body?.detail ?? `No se pudo subir la foto (error ${response.status}).`);
+  }
+  return (await response.json()) as UserProfile;
 }
