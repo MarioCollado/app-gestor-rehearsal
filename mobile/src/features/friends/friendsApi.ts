@@ -8,16 +8,31 @@ export interface Friend {
   instruments: Instrument[];
 }
 
+export interface FriendRequests {
+  incoming: Friend[];
+  outgoing: Friend[];
+}
+
 export async function listFriends(): Promise<Friend[]> {
   const { data } = await apiClient.get<Friend[]>('/friends');
   return data;
 }
 
-/** Añade un amigo. Solo funciona con miembros de un grupo que compartas. */
-export async function addFriend(userId: string): Promise<void> {
+export async function listFriendRequests(): Promise<FriendRequests> {
+  const { data } = await apiClient.get<FriendRequests>('/friends/requests');
+  return data;
+}
+
+/** Envía una solicitud. Queda pendiente hasta que la otra persona la acepte. */
+export async function sendFriendRequest(userId: string): Promise<void> {
   await apiClient.put(`/friends/${userId}`);
 }
 
+export async function acceptFriendRequest(userId: string): Promise<void> {
+  await apiClient.post(`/friends/${userId}/accept`);
+}
+
+/** Cancela una solicitud enviada, rechaza una recibida o quita una amistad. */
 export async function removeFriend(userId: string): Promise<void> {
   await apiClient.delete(`/friends/${userId}`);
 }

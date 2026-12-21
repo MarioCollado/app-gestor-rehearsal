@@ -18,8 +18,13 @@ import {
 import { getApiErrorMessage } from '@/api/errors';
 import { formatDateDMY, formatWeekdayDate, toIsoDate } from '@/lib/dates';
 import { Avatar } from '@/components/ui/Avatar';
-import { InstrumentIcons } from '@/components/ui/InstrumentIcons';
-import { addFriend, listFriends } from '@/features/friends/friendsApi';
+import { InstrumentTags } from '@/components/ui/InstrumentTags';
+import {
+  acceptFriendRequest,
+  listFriendRequests,
+  listFriends,
+  sendFriendRequest,
+} from '@/features/friends/friendsApi';
 import { listRehearsals, type RehearsalSummary } from '@/features/rehearsals/rehearsalsApi';
 import { RehearsalDayCard } from '@/features/rehearsals/RehearsalCard';
 import {
@@ -74,12 +79,47 @@ export default function BandDetailScreen() {
   const [selectedMember, setSelectedMember] = useState<BandMember | null>(null);
   const [sheetView, setSheetView] = useState<'actions' | 'profile'>('actions');
   const friends = useQuery({ queryKey: ['friends'], queryFn: listFriends });
-  const isFriend = (userId: string) =>
-    (friends.data ?? []).some((friend) => friend.userId === userId);
-  const addFriendMutation = useMutation({
-    mutationFn: addFriend,
+  const requests = useQuery({ queryKey: ['friends', 'requests'], queryFn: listFriendRequests });
+  const friendAction = useMutation({
+    mutationFn: ({ action, userId }: { action: 'send' | 'accept'; userId: string }) =>
+      action === 'send' ? sendFriendRequest(userId) : acceptFriendRequest(userId),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['friends'] }),
   });
+  const relationOf = (userId: string) => {
+    if ((friends.data ?? []).some((f) => f.userId === userId)) return 'friend';
+    if ((requests.data?.incoming ?? []).some((f) => f.userId === userId)) return 'incoming';
+    if ((requests.data?.outgoing ?? []).some((f) => f.userId === userId)) return 'outgoing';
+    return 'none';
+  };
+  const renderFriendControl = (userId: string) => {
+    const relation = relationOf(userId);
+    if (relation === 'friend') return <Text style={styles.meta}>Ya es tu amigo</Text>;
+    if (relation === 'outgoing') {
+      return <Text style={styles.meta}>Solicitud enviada, pendiente de que acepte</Text>;
+    }
+    if (relation === 'incoming') {
+      return (
+        <Pressable
+          accessibilityRole="button"
+          style={styles.sheetAction}
+          disabled={friendAction.isPending}
+          onPress={() => friendAction.mutate({ action: 'accept', userId })}
+        >
+          <Text style={styles.sheetText}>Aceptar solicitud de amistad</Text>
+        </Pressable>
+      );
+    }
+    return (
+      <Pressable
+        accessibilityRole="button"
+        style={styles.sheetAction}
+        disabled={friendAction.isPending}
+        onPress={() => friendAction.mutate({ action: 'send', userId })}
+      >
+        <Text style={styles.sheetText}>Enviar solicitud de amistad</Text>
+      </Pressable>
+    );
+  };
   const closeSheet = () => {
     setSelectedMember(null);
     setSheetView('actions');
@@ -311,23 +351,12 @@ export default function BandDetailScreen() {
                   {ROLE_LABEL[selectedMember.role] ?? 'Miembro'} · desde{' '}
                   {formatDateDMY(new Date(selectedMember.joinedAt))}
                 </Text>
-                <InstrumentIcons instruments={selectedMember.instruments} />
-                {selectedMember.userId !== me.data?.id ? (
-                  isFriend(selectedMember.userId) ? (
-                    <Text style={styles.meta}>Ya es tu amigo</Text>
-                  ) : (
-                    <Pressable
-                      accessibilityRole="button"
-                      style={styles.sheetAction}
-                      disabled={addFriendMutation.isPending}
-                      onPress={() => addFriendMutation.mutate(selectedMember.userId)}
-                    >
-                      <Text style={styles.sheetText}>Añadir amigo</Text>
-                    </Pressable>
-                  )
-                ) : null}
-                {addFriendMutation.isError ? (
-                  <Text style={styles.error}>{getApiErrorMessage(addFriendMutation.error)}</Text>
+                <InstrumentTags instruments={selectedMember.instruments} />
+                {selectedMember.userId !== me.data?.id
+                  ? renderFriendControl(selectedMember.userId)
+                  : null}
+                {friendAction.isError ? (
+                  <Text style={styles.error}>{getApiErrorMessage(friendAction.error)}</Text>
                 ) : null}
                 <Pressable
                   accessibilityRole="button"

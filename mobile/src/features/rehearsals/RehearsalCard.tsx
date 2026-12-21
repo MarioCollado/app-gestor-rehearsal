@@ -1,15 +1,18 @@
-import { ScrollView, StyleSheet, Text, View, Pressable } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useThemedStyles } from '@/components/ui/useThemedStyles';
 import { formatTime } from '@/lib/dates';
-import { fontSize, hitSize, radius, space, type ThemeColors } from '@/theme/tokens';
+import { fontSize, radius, space, type ThemeColors } from '@/theme/tokens';
 import type { RehearsalSummary } from './rehearsalsApi';
 
-/** Emoji de estado: ✅ confirmado, 🟡 pendiente, 🔴 cancelado, ⚫ caducado. */
-export function statusEmoji(rehearsal: RehearsalSummary): string {
-  if (rehearsal.status === 'CANCELLED') return '🔴';
-  if (rehearsal.status === 'CONFIRMED') return '✅';
-  if (rehearsal.expired) return '⚫';
-  return '🟡';
+type IconName = React.ComponentProps<typeof Ionicons>['name'];
+
+/** Icono y color por estado: verde confirmado, amarillo pendiente, rojo cancelado, negro caducado. */
+function statusVisual(rehearsal: RehearsalSummary): { icon: IconName; color: string } {
+  if (rehearsal.status === 'CANCELLED') return { icon: 'close-circle', color: '#DC2626' };
+  if (rehearsal.status === 'CONFIRMED') return { icon: 'checkmark-circle', color: '#16A34A' };
+  if (rehearsal.expired) return { icon: 'ellipse', color: '#111827' };
+  return { icon: 'ellipse', color: '#EAB308' };
 }
 
 function statusText(rehearsal: RehearsalSummary): string {
@@ -20,8 +23,8 @@ function statusText(rehearsal: RehearsalSummary): string {
 }
 
 /**
- * Tarjeta de un día con todos los ensayos de la banda en esa fecha.
- * Si hay muchos, se desplazan en horizontal.
+ * Un día con los ensayos de la banda. Compacto y centrado: solo icono de estado y hora;
+ * el detalle se ve al pulsar cada franja. Si hay muchas, se desplazan en horizontal.
  */
 export function RehearsalDayCard({
   dayLabel,
@@ -41,23 +44,21 @@ export function RehearsalDayCard({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.row}
       >
-        {rehearsals.map((rehearsal) => (
-          <Pressable
-            key={rehearsal.id}
-            accessibilityRole="button"
-            accessibilityLabel={`${formatTime(rehearsal.startsAt)} a ${formatTime(rehearsal.endsAt)}, ${statusText(rehearsal)}`}
-            onPress={() => onOpen(rehearsal.id)}
-            style={({ pressed }) => [styles.slot, pressed && styles.pressed]}
-          >
-            <Text style={styles.emoji}>{statusEmoji(rehearsal)}</Text>
-            <View>
-              <Text style={styles.time}>
-                {formatTime(rehearsal.startsAt)} – {formatTime(rehearsal.endsAt)}
-              </Text>
-              <Text style={styles.status}>{statusText(rehearsal)}</Text>
-            </View>
-          </Pressable>
-        ))}
+        {rehearsals.map((rehearsal) => {
+          const visual = statusVisual(rehearsal);
+          return (
+            <Pressable
+              key={rehearsal.id}
+              accessibilityRole="button"
+              accessibilityLabel={`${formatTime(rehearsal.startsAt)} a ${formatTime(rehearsal.endsAt)}, ${statusText(rehearsal)}`}
+              onPress={() => onOpen(rehearsal.id)}
+              style={({ pressed }) => [styles.slot, pressed && styles.pressed]}
+            >
+              <Ionicons name={visual.icon} size={14} color={visual.color} />
+              <Text style={styles.time}>{formatTime(rehearsal.startsAt)}</Text>
+            </Pressable>
+          );
+        })}
       </ScrollView>
     </View>
   );
@@ -66,33 +67,33 @@ export function RehearsalDayCard({
 function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
     card: {
-      padding: space.md,
+      paddingVertical: space.md,
+      paddingHorizontal: space.md,
       gap: space.sm,
+      alignItems: 'center',
       borderRadius: radius.card,
       borderWidth: 1,
       borderColor: c.border,
       backgroundColor: c.surface,
     },
     day: {
-      fontSize: fontSize.body,
-      fontWeight: '700',
-      color: c.textPrimary,
+      fontSize: fontSize.caption,
+      fontWeight: '600',
+      color: c.textSecondary,
       textTransform: 'capitalize',
     },
-    row: { gap: space.sm },
+    row: { flexGrow: 1, justifyContent: 'center', gap: space.sm },
     slot: {
-      minHeight: hitSize,
-      minWidth: 170,
+      minHeight: 36,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: space.sm,
-      padding: space.md,
-      borderRadius: radius.control,
+      gap: space.xs,
+      paddingVertical: space.xs,
+      paddingHorizontal: space.md,
+      borderRadius: 999,
       backgroundColor: c.surfaceSecondary,
     },
-    pressed: { opacity: 0.8 },
-    emoji: { fontSize: 20 },
-    time: { fontSize: fontSize.body, fontWeight: '600', color: c.textPrimary },
-    status: { fontSize: fontSize.caption, color: c.textSecondary },
+    pressed: { opacity: 0.75 },
+    time: { fontSize: fontSize.caption, fontWeight: '600', color: c.textPrimary },
   });
 }

@@ -7,34 +7,34 @@ import java.util.UUID;
 @Embeddable
 public class FriendshipId implements Serializable {
 
-    private UUID userId;
-    private UUID friendId;
+    private UUID requesterId;
+    private UUID addresseeId;
 
     protected FriendshipId() {
     }
 
-    public FriendshipId(UUID userId, UUID friendId) {
-        this.userId = userId;
-        this.friendId = friendId;
+    public FriendshipId(UUID requesterId, UUID addresseeId) {
+        this.requesterId = requesterId;
+        this.addresseeId = addresseeId;
     }
 
-    public UUID getUserId() {
-        return userId;
+    public UUID getRequesterId() {
+        return requesterId;
     }
 
-    public UUID getFriendId() {
-        return friendId;
+    public UUID getAddresseeId() {
+        return addresseeId;
     }
 
     @Override
     public boolean equals(Object o) {
         return o instanceof FriendshipId other
-                && userId.equals(other.userId)
-                && friendId.equals(other.friendId);
+                && requesterId.equals(other.requesterId)
+                && addresseeId.equals(other.addresseeId);
     }
 
     @Override
     public int hashCode() {
-        return 31 * userId.hashCode() + friendId.hashCode();
+        return 31 * requesterId.hashCode() + addresseeId.hashCode();
     }
 }

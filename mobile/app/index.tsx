@@ -6,7 +6,7 @@ import { getApiErrorMessage } from '@/api/errors';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { InstrumentIcons } from '@/components/ui/InstrumentIcons';
+import { InstrumentTags } from '@/components/ui/InstrumentTags';
 import { NavCard } from '@/components/ui/NavCard';
 import { ErrorState, LoadingState } from '@/components/ui/StateView';
 import { useThemedStyles } from '@/components/ui/useThemedStyles';
@@ -61,7 +61,7 @@ export default function HomeScreen() {
           />
           <Text style={styles.name}>{profile.data.displayName}</Text>
           <Text style={styles.meta}>{profile.data.timezone}</Text>
-          <InstrumentIcons instruments={profile.data.instruments} />
+          <InstrumentTags instruments={profile.data.instruments} />
         </Card>
       ) : null}
 
