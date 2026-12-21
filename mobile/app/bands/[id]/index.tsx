@@ -16,9 +16,10 @@ import {
   View,
 } from 'react-native';
 import { getApiErrorMessage } from '@/api/errors';
+import { formatDateDMY } from '@/lib/dates';
 import { Avatar } from '@/components/ui/Avatar';
 import { listRehearsals } from '@/features/rehearsals/rehearsalsApi';
-import { formatTime, formatWeekdayDate } from '@/lib/dates';
+import { RehearsalCard } from '@/features/rehearsals/RehearsalCard';
 import {
   changeMemberRole,
   createInvitation,
@@ -29,6 +30,12 @@ import {
   transferOwnership,
 } from '@/features/bands/bandsApi';
 import type { BandMember, CreatedInvitation } from '@/features/bands/types';
+
+const ROLE_LABEL: Record<string, string> = {
+  OWNER: 'Propietario',
+  ADMIN: 'Admin',
+  MEMBER: 'Miembro',
+};
 
 export default function BandDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -63,6 +70,11 @@ export default function BandDetailScreen() {
   };
 
   const [selectedMember, setSelectedMember] = useState<BandMember | null>(null);
+  const [sheetView, setSheetView] = useState<'actions' | 'profile'>('actions');
+  const closeSheet = () => {
+    setSelectedMember(null);
+    setSheetView('actions');
+  };
 
   const memberActions = (member: BandMember) => {
     const actions: { key: string; text: string; destructive: boolean; run: () => void }[] = [];
@@ -96,7 +108,7 @@ export default function BandDetailScreen() {
   };
 
   const openMemberActions = (member: BandMember) => {
-    if (memberActions(member).length > 0) setSelectedMember(member);
+    setSelectedMember(member);
   };
 
   const inviteMutation = useMutation({
@@ -145,27 +157,11 @@ export default function BandDetailScreen() {
         <Text style={styles.meta}>Todavía no hay ensayos en los próximos 30 días.</Text>
       ) : null}
       {rehearsals.data?.map((r) => (
-        <Pressable
+        <RehearsalCard
           key={r.id}
-          style={styles.participant}
+          rehearsal={r}
           onPress={() => router.push(`/bands/${id}/rehearsal/${r.id}` as Href)}
-        >
-          <Text style={styles.memberName}>
-            {formatWeekdayDate(r.startsAt)} {formatTime(r.startsAt)}–{formatTime(r.endsAt)}
-          </Text>
-          <Text style={styles.meta}>
-            {r.status === 'CONFIRMED'
-              ? 'Confirmado'
-              : r.status === 'CANCELLED'
-                ? 'Cancelado'
-                : r.expired
-                  ? 'Caducado'
-                  : 'Propuesto'}
-            {r.myResponse
-              ? ` · tú: ${r.myResponse === 'ACCEPTED' ? 'aceptas' : r.myResponse === 'DECLINED' ? 'no puedes' : 'pendiente'}`
-              : ''}
-          </Text>
-        </Pressable>
+        />
       ))}
 
       {canInvite ? (
@@ -266,39 +262,72 @@ export default function BandDetailScreen() {
         visible={selectedMember !== null}
         transparent
         animationType="fade"
-        onRequestClose={() => setSelectedMember(null)}
+        onRequestClose={closeSheet}
       >
         <View style={styles.overlay}>
           <Pressable
             style={StyleSheet.absoluteFill}
-            onPress={() => setSelectedMember(null)}
-            accessibilityLabel="Cerrar acciones"
+            onPress={closeSheet}
+            accessibilityLabel="Cerrar"
           />
           <View style={styles.sheet}>
-            <Text style={styles.sheetTitle}>{selectedMember?.displayName}</Text>
-            {selectedMember
-              ? memberActions(selectedMember).map((action) => (
-                  <Pressable
-                    key={action.key}
-                    accessibilityRole="button"
-                    style={styles.sheetAction}
-                    onPress={() => {
-                      setSelectedMember(null);
-                      action.run();
-                    }}
-                  >
-                    <Text style={action.destructive ? styles.sheetDanger : styles.sheetText}>
-                      {action.text}
-                    </Text>
-                  </Pressable>
-                ))
-              : null}
-            <Pressable
-              accessibilityRole="button"
-              style={styles.sheetAction}
-              onPress={() => setSelectedMember(null)}
-            >
-              <Text style={styles.sheetText}>Cancelar</Text>
+            {selectedMember && sheetView === 'profile' ? (
+              <View style={styles.profileSummary}>
+                <Avatar
+                  userId={selectedMember.userId}
+                  displayName={selectedMember.displayName}
+                  avatarUpdatedAt={selectedMember.avatarUpdatedAt}
+                  size={72}
+                />
+                <Text style={styles.sheetTitle}>{selectedMember.displayName}</Text>
+                <Text style={styles.meta}>
+                  {ROLE_LABEL[selectedMember.role] ?? 'Miembro'} · desde{' '}
+                  {formatDateDMY(new Date(selectedMember.joinedAt))}
+                </Text>
+                <Text style={styles.meta}>
+                  {selectedMember.instruments.length > 0
+                    ? selectedMember.instruments.map(instrumentLabel).join(', ')
+                    : 'Sin instrumentos indicados'}
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  style={styles.sheetAction}
+                  onPress={() => setSheetView('actions')}
+                >
+                  <Text style={styles.sheetText}>Volver a las acciones</Text>
+                </Pressable>
+              </View>
+            ) : (
+              <>
+                <Text style={styles.sheetTitle}>{selectedMember?.displayName}</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  style={styles.sheetAction}
+                  onPress={() => setSheetView('profile')}
+                >
+                  <Text style={styles.sheetText}>Ver perfil</Text>
+                </Pressable>
+                {selectedMember
+                  ? memberActions(selectedMember).map((action) => (
+                      <Pressable
+                        key={action.key}
+                        accessibilityRole="button"
+                        style={styles.sheetAction}
+                        onPress={() => {
+                          closeSheet();
+                          action.run();
+                        }}
+                      >
+                        <Text style={action.destructive ? styles.sheetDanger : styles.sheetText}>
+                          {action.text}
+                        </Text>
+                      </Pressable>
+                    ))
+                  : null}
+              </>
+            )}
+            <Pressable accessibilityRole="button" style={styles.sheetAction} onPress={closeSheet}>
+              <Text style={styles.sheetText}>Cerrar</Text>
             </Pressable>
           </View>
         </View>
@@ -320,6 +349,7 @@ const styles = StyleSheet.create({
   sheetAction: { minHeight: 48, justifyContent: 'center' },
   sheetText: { fontSize: 16, color: '#111827' },
   sheetDanger: { fontSize: 16, color: '#b91c1c' },
+  profileSummary: { alignItems: 'center', gap: 6, paddingVertical: 8 },
   container: { flexGrow: 1, padding: 20, gap: 10, backgroundColor: '#ffffff' },
   center: { flex: 1 },
   title: { fontSize: 22, fontWeight: '700', color: '#111827' },
