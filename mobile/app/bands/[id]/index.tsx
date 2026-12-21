@@ -7,7 +7,7 @@ import { instrumentLabel } from '@/lib/instruments';
 import {
   ActivityIndicator,
   Alert,
-  FlatList,
+  ScrollView,
   Pressable,
   Share,
   StyleSheet,
@@ -110,7 +110,7 @@ export default function BandDetailScreen() {
   }
 
   return (
-    <View style={styles.container}>
+    <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.title}>{band.data.name}</Text>
       <Text style={styles.meta}>Zona horaria: {band.data.timezone}</Text>
       <Pressable
@@ -202,11 +202,11 @@ export default function BandDetailScreen() {
       {members.isError ? (
         <Text style={styles.error}>{getApiErrorMessage(members.error)}</Text>
       ) : null}
-      <FlatList
-        data={members.data}
-        keyExtractor={(member) => member.userId}
-        renderItem={({ item }) => (
+      {(members.data ?? []).map((item) => {
+        const instruments = item.instruments ?? [];
+        return (
           <Pressable
+            key={item.userId}
             style={[styles.member, styles.memberRow]}
             onPress={() => openMemberActions(item)}
           >
@@ -225,13 +225,13 @@ export default function BandDetailScreen() {
                     ? 'Admin'
                     : 'Miembro'}
               </Text>
-              {item.instruments.length > 0 ? (
-                <Text style={styles.meta}>{item.instruments.map(instrumentLabel).join(', ')}</Text>
+              {instruments.length > 0 ? (
+                <Text style={styles.meta}>{instruments.map(instrumentLabel).join(', ')}</Text>
               ) : null}
             </View>
           </Pressable>
-        )}
-      />
+        );
+      })}
 
       {me.data && myMember ? (
         <View style={styles.myInstruments}>
@@ -256,12 +256,12 @@ export default function BandDetailScreen() {
       {leaveMutation.isError ? (
         <Text style={styles.error}>{getApiErrorMessage(leaveMutation.error)}</Text>
       ) : null}
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 20, gap: 10, backgroundColor: '#ffffff' },
+  container: { flexGrow: 1, padding: 20, gap: 10, backgroundColor: '#ffffff' },
   center: { flex: 1 },
   title: { fontSize: 22, fontWeight: '700', color: '#111827' },
   meta: { fontSize: 13, color: '#6b7280' },
