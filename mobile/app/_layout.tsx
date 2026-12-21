@@ -30,7 +30,6 @@ function RootStack() {
       <Stack.Screen name="index" options={{ title: 'Gestor de Ensayos' }} />
       <Stack.Screen name="(auth)" options={{ headerShown: false }} />
       <Stack.Screen name="bands" options={{ headerShown: false }} />
-      <Stack.Screen name="availability" options={{ title: 'Mi disponibilidad' }} />
       <Stack.Screen name="my-calendar" options={{ title: 'Mi calendario' }} />
       <Stack.Screen name="notifications" options={{ title: 'Notificaciones' }} />
       <Stack.Screen name="profile" options={{ title: 'Mi perfil' }} />

@@ -7,6 +7,7 @@ import { getApiErrorMessage } from '@/api/errors';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { TextField } from '@/components/ui/TextField';
+import { TimeField } from '@/components/ui/PickerFields';
 import { useThemedStyles } from '@/components/ui/useThemedStyles';
 import { proposeRehearsal, type RehearsalDetail } from '@/features/rehearsals/rehearsalsApi';
 import { formatDateDMY, hhmmToMinutes } from '@/lib/dates';
@@ -138,23 +139,17 @@ export default function ProposeRehearsalScreen() {
           <View key={slot.id} style={styles.slot}>
             <View style={styles.slotRow}>
               <View style={styles.half}>
-                <TextField
+                <TimeField
                   label="Desde"
                   value={slot.start}
-                  onChangeText={(value) => updateSlot(slot.id, { start: value })}
-                  placeholder="19:00"
-                  keyboardType="numbers-and-punctuation"
-                  maxLength={5}
+                  onChange={(value) => updateSlot(slot.id, { start: value })}
                 />
               </View>
               <View style={styles.half}>
-                <TextField
+                <TimeField
                   label="Hasta"
                   value={slot.end}
-                  onChangeText={(value) => updateSlot(slot.id, { end: value })}
-                  placeholder="21:00"
-                  keyboardType="numbers-and-punctuation"
-                  maxLength={5}
+                  onChange={(value) => updateSlot(slot.id, { end: value })}
                 />
               </View>
             </View>

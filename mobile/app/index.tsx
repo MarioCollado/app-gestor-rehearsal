@@ -1,21 +1,25 @@
-import { instrumentLabel } from '@/lib/instruments';
+import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Avatar } from '@/components/ui/Avatar';
+import { Stack, useRouter, type Href } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { getApiErrorMessage } from '@/api/errors';
-import { BentoLink } from '@/components/ui/BentoLink';
+import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { NavCard } from '@/components/ui/NavCard';
 import { ErrorState, LoadingState } from '@/components/ui/StateView';
 import { useThemedStyles } from '@/components/ui/useThemedStyles';
 import { getMe } from '@/features/auth/authApi';
 import { useSession } from '@/features/auth/SessionProvider';
 import { listNotifications } from '@/features/notifications/notificationsApi';
-import { fontSize, space, type ThemeColors } from '@/theme/tokens';
+import { instrumentLabel } from '@/lib/instruments';
+import { fontSize, hitSize, space, type ThemeColors } from '@/theme/tokens';
+import { useTheme } from '@/theme/ThemeProvider';
 
 export default function HomeScreen() {
   const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
+  const router = useRouter();
   const { signOut } = useSession();
   const profile = useQuery({ queryKey: ['users', 'me'], queryFn: getMe });
   const notifications = useQuery({ queryKey: ['notifications'], queryFn: listNotifications });
@@ -23,6 +27,28 @@ export default function HomeScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                unread > 0 ? `Notificaciones, ${unread} sin leer` : 'Notificaciones'
+              }
+              onPress={() => router.push('/notifications' as Href)}
+              style={styles.bell}
+            >
+              <Ionicons name="notifications-outline" size={24} color={colors.textPrimary} />
+              {unread > 0 ? (
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>{unread > 9 ? '9+' : unread}</Text>
+                </View>
+              ) : null}
+            </Pressable>
+          ),
+        }}
+      />
+
       {profile.isPending ? <LoadingState /> : null}
       {profile.isError ? <ErrorState message={getApiErrorMessage(profile.error)} /> : null}
       {profile.data ? (
@@ -34,25 +60,21 @@ export default function HomeScreen() {
             size={104}
           />
           <Text style={styles.name}>{profile.data.displayName}</Text>
-          <Text style={styles.meta}>{profile.data.email}</Text>
+          <Text style={styles.meta}>{profile.data.timezone}</Text>
           {profile.data.instruments.length > 0 ? (
             <Text style={styles.meta}>
               {profile.data.instruments.map(instrumentLabel).join(' · ')}
             </Text>
           ) : null}
-          <Text style={styles.meta}>Zona horaria: {profile.data.timezone}</Text>
-          <Link href="/profile" style={styles.link}>
-            Editar perfil y foto
-          </Link>
         </Card>
       ) : null}
-      <View style={styles.grid}>
-        <BentoLink href="/bands" title="Mis grupos" />
-        <BentoLink href="/availability" title="Mi disponibilidad" />
-        <BentoLink href="/my-calendar" title="Mi calendario" />
-        <BentoLink href="/notifications" title="Notificaciones" detail={`${unread} sin leer`} />
-        <BentoLink href="/profile" title="Mi perfil" full />
+
+      <View style={styles.nav}>
+        <NavCard href="/bands" label="GRUPO" icon="people" accent="#7C3AED" />
+        <NavCard href="/my-calendar" label="CALENDARIO" icon="calendar" accent="#0E7490" />
+        <NavCard href="/profile" label="PERFIL" icon="person" accent="#6B7280" />
       </View>
+
       <Button label="Cerrar sesión" variant="secondary" onPress={() => void signOut()} />
     </ScrollView>
   );
@@ -60,16 +82,29 @@ export default function HomeScreen() {
 
 function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
-    container: { padding: space.lg, gap: space.md, backgroundColor: c.background, flexGrow: 1 },
+    container: { padding: space.lg, gap: space.lg, backgroundColor: c.background, flexGrow: 1 },
     hero: { padding: space.xl, gap: space.xs, alignItems: 'center' },
-    link: {
-      fontSize: fontSize.label,
-      color: c.textPrimary,
-      fontWeight: '500',
-      paddingVertical: space.sm,
-    },
     name: { fontSize: fontSize.title, fontWeight: '600', color: c.textPrimary },
     meta: { fontSize: fontSize.caption, color: c.textSecondary },
-    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xl },
+    nav: { gap: space.md },
+    bell: {
+      minWidth: hitSize,
+      minHeight: hitSize,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    badge: {
+      position: 'absolute',
+      top: 6,
+      right: 4,
+      minWidth: 18,
+      height: 18,
+      paddingHorizontal: 4,
+      borderRadius: 9,
+      backgroundColor: c.danger,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    badgeText: { color: '#ffffff', fontSize: 11, fontWeight: '700' },
   });
 }

@@ -16,10 +16,10 @@ import {
   View,
 } from 'react-native';
 import { getApiErrorMessage } from '@/api/errors';
-import { formatDateDMY } from '@/lib/dates';
+import { formatDateDMY, formatWeekdayDate, toIsoDate } from '@/lib/dates';
 import { Avatar } from '@/components/ui/Avatar';
-import { listRehearsals } from '@/features/rehearsals/rehearsalsApi';
-import { RehearsalCard } from '@/features/rehearsals/RehearsalCard';
+import { listRehearsals, type RehearsalSummary } from '@/features/rehearsals/rehearsalsApi';
+import { RehearsalDayCard } from '@/features/rehearsals/RehearsalCard';
 import {
   changeMemberRole,
   createInvitation,
@@ -132,6 +132,23 @@ export default function BandDetailScreen() {
     return <Text style={styles.error}>{getApiErrorMessage(band.error)}</Text>;
   }
 
+  // Un día con varios ensayos se muestra en una sola tarjeta, ordenados por hora.
+  const groupedRehearsals = Object.values(
+    (rehearsals.data ?? []).reduce<Record<string, { key: string; rehearsals: RehearsalSummary[] }>>(
+      (acc, rehearsal) => {
+        const key = toIsoDate(new Date(rehearsal.startsAt));
+        (acc[key] ??= { key, rehearsals: [] }).rehearsals.push(rehearsal);
+        return acc;
+      },
+      {},
+    ),
+  )
+    .sort((a, b) => a.key.localeCompare(b.key))
+    .map((group) => ({
+      key: group.key,
+      rehearsals: [...group.rehearsals].sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
+    }));
+
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.title}>{band.data.name}</Text>
@@ -156,11 +173,12 @@ export default function BandDetailScreen() {
       {rehearsals.data?.length === 0 ? (
         <Text style={styles.meta}>Todavía no hay ensayos en los próximos 30 días.</Text>
       ) : null}
-      {rehearsals.data?.map((r) => (
-        <RehearsalCard
-          key={r.id}
-          rehearsal={r}
-          onPress={() => router.push(`/bands/${id}/rehearsal/${r.id}` as Href)}
+      {groupedRehearsals.map((group) => (
+        <RehearsalDayCard
+          key={group.key}
+          dayLabel={formatWeekdayDate(group.rehearsals[0].startsAt)}
+          rehearsals={group.rehearsals}
+          onOpen={(rehearsalId) => router.push(`/bands/${id}/rehearsal/${rehearsalId}` as Href)}
         />
       ))}
 

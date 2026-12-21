@@ -1,3 +1,4 @@
+import { AvailabilityEditor } from '@/features/availability/AvailabilityEditor';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import * as ImageManipulator from 'expo-image-manipulator';
@@ -132,6 +133,10 @@ export default function ProfileScreen() {
           key={profile.data.instruments.join(',')}
           selected={profile.data.instruments}
         />
+      </Card>
+      <Card>
+        <Text style={styles.sectionTitle}>Mi disponibilidad</Text>
+        <AvailabilityEditor />
       </Card>
       <Card>
         <Text style={styles.sectionTitle}>Datos</Text>

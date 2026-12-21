@@ -94,6 +94,7 @@ export default function RehearsalDetailScreen() {
 
       {editing ? (
         <RehearsalEditForm
+          bandId={id}
           rehearsal={data}
           onSaved={() => void finishEditing()}
           onConflict={() => void onConflict()}
