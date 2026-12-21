@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
+import { StyleSheet, Text, View } from 'react-native';
 import { API_BASE_URL, getAccessToken } from '@/api/client';
 import { type ThemeColors } from '@/theme/tokens';
 import { useThemedStyles } from './useThemedStyles';
@@ -39,6 +40,8 @@ export function Avatar({
         headers: token ? { Authorization: `Bearer ${token}` } : undefined,
       }}
       style={[styles.image, dimensions]}
+      contentFit="cover"
+      cachePolicy="memory-disk"
       onError={() => setFailed(true)}
     />
   );

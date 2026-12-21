@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { isAxiosError } from 'axios';
 import { useState } from 'react';
@@ -85,7 +86,13 @@ export default function ProfileScreen() {
       if (result.canceled) {
         return null;
       }
-      return uploadAvatar(result.assets[0].uri);
+      // Reduce a 512 px JPEG: evita el límite de 2 MB y formatos que el servidor no admite (HEIC, WebP).
+      const resized = await ImageManipulator.manipulateAsync(
+        result.assets[0].uri,
+        [{ resize: { width: 512, height: 512 } }],
+        { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG },
+      );
+      return uploadAvatar(resized.uri);
     },
     onSuccess: (updated) => {
       if (updated) {
