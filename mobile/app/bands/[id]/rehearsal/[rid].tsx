@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import {
   ActivityIndicator,
   Alert,
@@ -82,8 +83,30 @@ export default function RehearsalDetailScreen() {
   const canRespond = data.status === 'PROPOSED' && !data.expired && !!me;
   const day = formatWeekdayDate(data.startsAt);
 
+  // Volver siempre funciona: si no hay historial (se llegó desde una notificación), vuelve al grupo.
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace(`/bands/${id}` as Href);
+  };
+
   return (
     <ScrollView contentContainerStyle={styles.container}>
+      <Stack.Screen
+        options={{
+          title: 'Ensayo',
+          headerLeft: () => (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Volver"
+              onPress={goBack}
+              hitSlop={12}
+              style={{ paddingRight: 12 }}
+            >
+              <Ionicons name="chevron-back" size={26} color="#111827" />
+            </Pressable>
+          ),
+        }}
+      />
       <Text style={styles.title}>{day}</Text>
       <Text style={styles.meta}>
         {formatTime(data.startsAt)} – {formatTime(data.endsAt)} · {STATUS_LABEL[data.status]}

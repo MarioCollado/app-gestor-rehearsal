@@ -1,5 +1,5 @@
 import type { Instrument } from '@/lib/instruments';
-import { API_BASE_URL, apiClient, getAccessToken } from '@/api/client';
+import { apiClient } from '@/api/client';
 import type { AuthTokens, UserProfile } from './types';
 
 export async function login(email: string, password: string): Promise<AuthTokens> {
@@ -53,15 +53,10 @@ export async function updateMyInstruments(instruments: Instrument[]): Promise<Us
 export async function uploadAvatar(uri: string): Promise<UserProfile> {
   const form = new FormData();
   form.append('file', { uri, name: 'avatar.jpg', type: 'image/jpeg' } as unknown as Blob);
-  const token = getAccessToken();
-  const response = await fetch(`${API_BASE_URL}/users/me/avatar`, {
-    method: 'PUT',
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-    body: form,
+  // Cliente de la API: renueva el token caducado (401) igual que el resto de peticiones.
+  // Content-Type undefined: que React Native ponga el boundary del multipart.
+  const { data } = await apiClient.put<UserProfile>('/users/me/avatar', form, {
+    headers: { 'Content-Type': undefined },
   });
-  if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as { detail?: string } | null;
-    throw new Error(body?.detail ?? `No se pudo subir la foto (error ${response.status}).`);
-  }
-  return (await response.json()) as UserProfile;
+  return data;
 }
