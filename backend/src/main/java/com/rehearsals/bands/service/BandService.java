@@ -1,5 +1,6 @@
 package com.rehearsals.bands.service;
 
+import com.rehearsals.bands.api.BandOfferResponse;
 import com.rehearsals.bands.api.BandResponse;
 import com.rehearsals.bands.api.CreateBandRequest;
 import com.rehearsals.bands.api.MemberResponse;
@@ -70,17 +71,48 @@ public class BandService {
         bandRepository.save(band);
         memberRepository.save(new BandMember(UUID.randomUUID(), band.getId(), userId, BandRole.OWNER, now));
 
-        // Amigos aceptados añadidos al crear el grupo entran directamente como miembros.
+        // Amigos aceptados añadidos al crear el grupo quedan invitados hasta que aceptan.
         List<UUID> friendIds = request.friendIds() == null
                 ? List.of()
                 : request.friendIds().stream().distinct().filter(id -> !id.equals(userId)).toList();
         if (!friendIds.isEmpty()) {
             friendService.requireAcceptedFriends(userId, friendIds);
             for (UUID friendId : friendIds) {
-                memberRepository.save(new BandMember(UUID.randomUUID(), band.getId(), friendId, BandRole.MEMBER, now));
+                memberRepository.save(BandMember.invited(UUID.randomUUID(), band.getId(), friendId, now));
             }
         }
         return BandResponse.of(band, BandRole.OWNER);
+    }
+
+    @Transactional(readOnly = true)
+    public List<BandOfferResponse> offers(UUID userId) {
+        List<BandMember> invites = memberRepository.findByUserIdAndStatus(userId, MembershipStatus.INVITED);
+        Map<UUID, Band> bands = bandRepository.findAllByIdInAndDeletedAtIsNull(
+                        invites.stream().map(BandMember::getBandId).toList()).stream()
+                .collect(java.util.stream.Collectors.toMap(Band::getId, b -> b));
+        return invites.stream()
+                .filter(m -> bands.containsKey(m.getBandId()))
+                .map(m -> new BandOfferResponse(m.getBandId(), bands.get(m.getBandId()).getName(), m.getJoinedAt()))
+                .toList();
+    }
+
+    @Transactional
+    public void acceptOffer(UUID bandId, UUID userId) {
+        BandMember invite = findInvite(bandId, userId);
+        invite.acceptInvite(Instant.now());
+    }
+
+    @Transactional
+    public void declineOffer(UUID bandId, UUID userId) {
+        memberRepository.delete(findInvite(bandId, userId));
+    }
+
+    private BandMember findInvite(UUID bandId, UUID userId) {
+        return memberRepository.findByBandIdAndUserId(bandId, userId)
+                .filter(m -> m.getStatus() == MembershipStatus.INVITED)
+                .orElseThrow(() -> new ApiProblemException(
+                        HttpStatus.NOT_FOUND, "band-offer-not-found", "Not found",
+                        "BAND_OFFER_NOT_FOUND", "No tienes ninguna invitación pendiente para ese grupo."));
     }
 
     @Transactional(readOnly = true)

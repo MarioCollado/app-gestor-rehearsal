@@ -70,6 +70,20 @@ public class BandMember {
         this.updatedAt = now;
     }
 
+    /** Invitación pendiente de aceptar: no es miembro activo hasta que la acepta. */
+    public static BandMember invited(UUID id, UUID bandId, UUID userId, Instant now) {
+        BandMember member = new BandMember(id, bandId, userId, BandRole.MEMBER, now);
+        member.status = MembershipStatus.INVITED;
+        return member;
+    }
+
+    /** Acepta una invitación pendiente y pasa a ser miembro activo. */
+    public void acceptInvite(Instant now) {
+        this.status = MembershipStatus.ACTIVE;
+        this.joinedAt = now;
+        this.updatedAt = now;
+    }
+
     /** Reactiva una membresía previa (LEFT o REMOVED) como MEMBER. */
     public void rejoin(Instant now) {
         this.role = BandRole.MEMBER;

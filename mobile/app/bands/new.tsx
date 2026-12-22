@@ -63,7 +63,7 @@ export default function NewBandScreen() {
 
       {(friends.data?.length ?? 0) > 0 ? (
         <View style={styles.section}>
-          <Text style={styles.label}>Añadir amigos al grupo</Text>
+          <Text style={styles.label}>Invitar amigos al grupo</Text>
           {friends.data?.map((friend) => {
             const isSelected = selected.includes(friend.userId);
             return (

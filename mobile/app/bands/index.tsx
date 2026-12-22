@@ -1,12 +1,18 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useRouter, type Href } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { getApiErrorMessage } from '@/api/errors';
 import { Card } from '@/components/ui/Card';
 import { ErrorState, LoadingState } from '@/components/ui/StateView';
 import { useThemedStyles } from '@/components/ui/useThemedStyles';
-import { listBands } from '@/features/bands/bandsApi';
+import {
+  acceptBandOffer,
+  declineBandOffer,
+  listBandOffers,
+  listBands,
+} from '@/features/bands/bandsApi';
+import { Button } from '@/components/ui/Button';
 import type { Band } from '@/features/bands/types';
 import { fontSize, radius, space, type ThemeColors } from '@/theme/tokens';
 
@@ -18,7 +24,15 @@ const ROLE_LABEL: Record<string, string> = {
 
 export default function BandsScreen() {
   const styles = useThemedStyles(makeStyles);
+  const queryClient = useQueryClient();
   const bands = useQuery({ queryKey: ['bands'], queryFn: listBands });
+  const offers = useQuery({ queryKey: ['band-offers'], queryFn: listBandOffers });
+  const refreshBands = () => {
+    void queryClient.invalidateQueries({ queryKey: ['bands'] });
+    void queryClient.invalidateQueries({ queryKey: ['band-offers'] });
+  };
+  const accept = useMutation({ mutationFn: acceptBandOffer, onSuccess: refreshBands });
+  const decline = useMutation({ mutationFn: declineBandOffer, onSuccess: refreshBands });
 
   if (bands.isPending) return <LoadingState />;
 
@@ -27,6 +41,32 @@ export default function BandsScreen() {
   return (
     <ScrollView contentContainerStyle={[styles.container, !hasBands && styles.centered]}>
       {bands.isError ? <ErrorState message={getApiErrorMessage(bands.error)} /> : null}
+      {(offers.data ?? []).map((offer) => (
+        <Card key={offer.bandId} style={styles.offerCard}>
+          <Text style={styles.offerTitle}>Te han invitado a {offer.bandName}</Text>
+          <View style={styles.offerActions}>
+            <View style={styles.offerAction}>
+              <Button
+                label="Aceptar"
+                onPress={() => accept.mutate(offer.bandId)}
+                disabled={accept.isPending || decline.isPending}
+              />
+            </View>
+            <View style={styles.offerAction}>
+              <Button
+                label="Rechazar"
+                variant="secondary"
+                onPress={() => decline.mutate(offer.bandId)}
+                disabled={accept.isPending || decline.isPending}
+              />
+            </View>
+          </View>
+        </Card>
+      ))}
+      {accept.isError ? <Text style={styles.error}>{getApiErrorMessage(accept.error)}</Text> : null}
+      {decline.isError ? (
+        <Text style={styles.error}>{getApiErrorMessage(decline.error)}</Text>
+      ) : null}
       {(bands.data ?? []).map((band) => (
         <BandCard key={band.id} band={band} />
       ))}
@@ -113,6 +153,11 @@ function makeStyles(c: ThemeColors) {
     bandName: { fontSize: fontSize.subtitle, fontWeight: '700', color: c.textPrimary },
     bandRole: { fontSize: fontSize.caption, color: c.textSecondary },
     chevron: { color: c.textSecondary },
+    offerCard: { gap: space.md },
+    offerTitle: { fontSize: fontSize.body, fontWeight: '600', color: c.textPrimary },
+    offerActions: { flexDirection: 'row', gap: space.sm },
+    offerAction: { flex: 1 },
+    error: { color: c.danger, fontSize: fontSize.caption },
     actionCard: { padding: space.xl },
     actionCardCompact: { marginTop: space.sm },
     actionRow: { flexDirection: 'row', justifyContent: 'space-around', gap: space.md },

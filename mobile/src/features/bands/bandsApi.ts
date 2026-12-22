@@ -62,3 +62,22 @@ export async function transferOwnership(bandId: string, userId: string): Promise
 export async function leaveBand(bandId: string): Promise<void> {
   await apiClient.delete(`/bands/${bandId}/membership`);
 }
+
+export interface BandOffer {
+  bandId: string;
+  bandName: string;
+  invitedAt: string;
+}
+
+export async function listBandOffers(): Promise<BandOffer[]> {
+  const { data } = await apiClient.get<BandOffer[]>('/band-offers');
+  return data;
+}
+
+export async function acceptBandOffer(bandId: string): Promise<void> {
+  await apiClient.post(`/band-offers/${bandId}/accept`);
+}
+
+export async function declineBandOffer(bandId: string): Promise<void> {
+  await apiClient.post(`/band-offers/${bandId}/decline`);
+}
