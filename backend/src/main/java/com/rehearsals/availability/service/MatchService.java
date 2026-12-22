@@ -20,6 +20,9 @@ import com.rehearsals.bands.domain.MembershipStatus;
 import com.rehearsals.bands.repository.BandMemberRepository;
 import com.rehearsals.bands.service.BandService;
 import com.rehearsals.common.error.ApiProblemException;
+import com.rehearsals.rehearsals.domain.ParticipantResponse;
+import com.rehearsals.rehearsals.domain.RehearsalStatus;
+import com.rehearsals.rehearsals.repository.RehearsalResponseRepository;
 import com.rehearsals.users.api.UserProfileResponse;
 import com.rehearsals.users.service.UserService;
 import java.time.Duration;
@@ -27,6 +30,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -46,13 +50,16 @@ public class MatchService {
     private final UserService userService;
     private final AvailabilityRuleRepository ruleRepository;
     private final AvailabilityOverrideRepository overrideRepository;
+    private final RehearsalResponseRepository rehearsalResponses;
 
     public MatchService(
             BandService bandService,
             BandMemberRepository memberRepository,
             UserService userService,
             AvailabilityRuleRepository ruleRepository,
-            AvailabilityOverrideRepository overrideRepository) {
+            AvailabilityOverrideRepository overrideRepository,
+            RehearsalResponseRepository rehearsalResponses) {
+        this.rehearsalResponses = rehearsalResponses;
         this.bandService = bandService;
         this.memberRepository = memberRepository;
         this.userService = userService;
@@ -92,14 +99,20 @@ public class MatchService {
                 .collect(Collectors.groupingBy(AvailabilityOverride::getUserId,
                         Collectors.toMap(AvailabilityOverride::getDate, Function.identity())));
 
+        // Lo ya agendado en cualquiera de sus grupos ocupa tiempo: se resta de su disponibilidad.
+        Instant busyFrom = windowFrom.atStartOfDay(groupZone).toInstant();
+        Instant busyTo = windowTo.plusDays(1).atStartOfDay(groupZone).toInstant();
+
         List<MemberAvailability> memberData = new ArrayList<>();
         for (BandMember member : members) {
             UUID userId = member.getUserId();
             UserProfileResponse profile = profiles.get(userId);
             ZoneId zone = profile == null ? groupZone : ZoneId.of(profile.timezone());
             String name = profile == null ? "Usuario" : profile.displayName();
-            memberData.add(availabilityOf(userId, name, zone, windowFrom, windowTo,
-                    rules.getOrDefault(userId, Map.of()), overrides.getOrDefault(userId, Map.of())));
+            MemberAvailability raw = availabilityOf(userId, name, zone, windowFrom, windowTo,
+                    rules.getOrDefault(userId, Map.of()), overrides.getOrDefault(userId, Map.of()));
+            List<Span> free = subtract(raw.spans(), busySpans(userId, busyFrom, busyTo));
+            memberData.add(new MemberAvailability(userId, name, raw.declared(), free));
         }
 
         boolean complete = memberData.stream().allMatch(MemberAvailability::declared);
@@ -190,6 +203,43 @@ public class MatchService {
             }
         }
         return new MemberAvailability(userId, name, declared, AvailabilityCore.merge(spans));
+    }
+
+    /** Ensayos ocupando a la persona (en cualquier grupo), salvo los que ha rechazado. */
+    private List<Span> busySpans(UUID userId, Instant from, Instant to) {
+        return rehearsalResponses.findActiveForUserBetween(userId, RehearsalStatus.CANCELLED, from, to).stream()
+                .filter(response -> response.getStatus() != ParticipantResponse.DECLINED)
+                .map(response -> new Span(
+                        response.getRehearsal().getStartsAt(),
+                        response.getRehearsal().getEndsAt()))
+                .toList();
+    }
+
+    /** Resta los intervalos ocupados de las franjas libres. */
+    static List<Span> subtract(List<Span> spans, List<Span> busy) {
+        List<Span> ordered = busy.stream().sorted(Comparator.comparing(Span::start)).toList();
+        List<Span> result = new ArrayList<>();
+        for (Span span : spans) {
+            Instant cursor = span.start();
+            for (Span taken : ordered) {
+                if (!taken.end().isAfter(cursor) || !taken.start().isBefore(span.end())) {
+                    continue;
+                }
+                if (taken.start().isAfter(cursor)) {
+                    result.add(new Span(cursor, taken.start()));
+                }
+                if (taken.end().isAfter(cursor)) {
+                    cursor = taken.end();
+                }
+                if (!cursor.isBefore(span.end())) {
+                    break;
+                }
+            }
+            if (cursor.isBefore(span.end())) {
+                result.add(new Span(cursor, span.end()));
+            }
+        }
+        return result;
     }
 
     private record MemberAvailability(UUID userId, String displayName, boolean declared, List<Span> spans) {

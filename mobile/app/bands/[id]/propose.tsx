@@ -1,5 +1,5 @@
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -9,8 +9,15 @@ import { Card } from '@/components/ui/Card';
 import { TextField } from '@/components/ui/TextField';
 import { TimeField } from '@/components/ui/PickerFields';
 import { useThemedStyles } from '@/components/ui/useThemedStyles';
+import { getMatches } from '@/features/calendar/calendarApi';
 import { proposeRehearsal, type RehearsalDetail } from '@/features/rehearsals/rehearsalsApi';
-import { formatDateDMY, hhmmToMinutes } from '@/lib/dates';
+import {
+  formatDateDMY,
+  formatTime,
+  formatWeekdayDate,
+  hhmmToMinutes,
+  toIsoDate,
+} from '@/lib/dates';
 import { fontSize, hitSize, radius, space, type ThemeColors } from '@/theme/tokens';
 
 type Slot = { id: number; start: string; end: string };
@@ -45,6 +52,32 @@ export default function ProposeRehearsalScreen() {
   const [location, setLocation] = useState('');
   const [description, setDescription] = useState('');
   const [localError, setLocalError] = useState<string | null>(null);
+
+  // Sugerencias: huecos en los que coinciden las disponibilidades de todos los que han declarado,
+  // ya descontados los ensayos agendados en cualquiera de sus grupos.
+  const [range] = useState(() => {
+    const now = new Date();
+    return {
+      from: toIsoDate(now),
+      to: toIsoDate(new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000)),
+    };
+  });
+  const suggestions = useQuery({
+    queryKey: ['matches', id, range.from, range.to],
+    queryFn: () => getMatches(id, range.from, range.to),
+  });
+  const suggestionItems = (suggestions.data ?? [])
+    .flatMap((day) =>
+      day.declaredOverlap.map((span) => ({ key: `${day.date}-${span.start}`, span })),
+    )
+    .slice(0, 8);
+  const someoneMissing = (suggestions.data ?? []).some((day) => !day.declaration.complete);
+
+  const pickSuggestion = (start: string, end: string) => {
+    const when = new Date(start);
+    setDate(new Date(when.getFullYear(), when.getMonth(), when.getDate()));
+    setSlots([{ ...newSlot(), start: formatTime(start), end: formatTime(end) }]);
+  };
 
   const updateSlot = (slotId: number, patch: Partial<Slot>) =>
     setSlots((current) => current.map((s) => (s.id === slotId ? { ...s, ...patch } : s)));
@@ -134,6 +167,36 @@ export default function ProposeRehearsalScreen() {
       </Card>
 
       <Card>
+        <Text style={styles.label}>Sugerencias para agendar</Text>
+        {suggestions.isPending ? <Text style={styles.hint}>Buscando huecos…</Text> : null}
+        {suggestions.isError ? (
+          <Text style={styles.error}>{getApiErrorMessage(suggestions.error)}</Text>
+        ) : null}
+        {suggestions.data && suggestionItems.length === 0 ? (
+          <Text style={styles.hint}>No hay huecos comunes en los próximos 14 días.</Text>
+        ) : null}
+        {someoneMissing ? (
+          <Text style={styles.hint}>Algunos miembros aún no han declarado su disponibilidad.</Text>
+        ) : null}
+        <View style={styles.suggestions}>
+          {suggestionItems.map((item) => (
+            <Pressable
+              key={item.key}
+              accessibilityRole="button"
+              accessibilityLabel={`Usar ${formatWeekdayDate(item.span.start)} de ${formatTime(item.span.start)} a ${formatTime(item.span.end)}`}
+              style={styles.suggestion}
+              onPress={() => pickSuggestion(item.span.start, item.span.end)}
+            >
+              <Text style={styles.suggestionText}>
+                {formatWeekdayDate(item.span.start)} · {formatTime(item.span.start)}–
+                {formatTime(item.span.end)}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      </Card>
+
+      <Card>
         <Text style={styles.label}>Franjas horarias</Text>
         {slots.map((slot, index) => (
           <View key={slot.id} style={styles.slot}>
@@ -200,6 +263,19 @@ export default function ProposeRehearsalScreen() {
 
 function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
+    hint: { fontSize: fontSize.caption, color: c.textSecondary },
+    suggestions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.sm },
+    suggestion: {
+      minHeight: hitSize,
+      justifyContent: 'center',
+      paddingVertical: space.xs,
+      paddingHorizontal: space.md,
+      borderRadius: 999,
+      backgroundColor: c.surfaceSecondary,
+      borderWidth: 1,
+      borderColor: c.border,
+    },
+    suggestionText: { fontSize: fontSize.caption, fontWeight: '600', color: c.textPrimary },
     container: { padding: space.lg, gap: space.md, backgroundColor: c.background, flexGrow: 1 },
     label: { fontSize: fontSize.caption, color: c.textSecondary, marginBottom: space.xs },
     dateButton: {
