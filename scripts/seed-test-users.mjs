@@ -4,8 +4,8 @@
 //   API_URL       por defecto http://localhost:8082 (solo localhost; otra URL exige ALLOW_REMOTE=1)
 //   TEST_USERS    número de cuentas (por defecto 6)
 //   STRESS_SLOTS  si > 0, prueba cuántas franjas acepta un mismo día y de disponibilidad
-// Las contraseñas se generan aleatoriamente, se imprimen en tu terminal y se guardan
-// en tu carpeta personal, fuera del repositorio. No se versionan.
+// Las cuentas son de prueba: contraseñas sencillas y solo para localhost.
+// Se imprimen en tu terminal y se guardan en tu carpeta personal, fuera del repositorio.
 import { randomBytes } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -21,6 +21,7 @@ if (!isLocal && process.env.ALLOW_REMOTE !== '1') {
 const USERS = Number(process.env.TEST_USERS ?? 6);
 const STRESS_SLOTS = Number(process.env.STRESS_SLOTS ?? 0);
 const RUN = Date.now().toString(36);
+// Las contraseñas son fijas (Prueba<n>2026) y los correos prueba<n>@test.local, para escribirlos en el móvil.
 const NAMES = ['Lucía', 'Marcos', 'Ana', 'Pablo', 'Irene', 'Diego', 'Sara', 'Hugo', 'Nora', 'Álvaro'];
 const INSTRUMENTS = ['VOICE', 'GUITAR_ELECTRIC', 'BASS', 'DRUMS', 'KEYBOARD', 'SAXOPHONE'];
 
@@ -76,12 +77,20 @@ async function main() {
   // 1. Cuentas con perfil e instrumentos
   const accounts = [];
   for (let i = 0; i < USERS; i++) {
-    const email = `seed${RUN}${i + 1}@test.local`;
-    const pass = password();
+    // Correo y contraseña fáciles de escribir en el móvil: prueba1@test.local / Prueba12026
+    const email = `prueba${i + 1}@test.local`;
+    const pass = `Prueba${i + 1}2026`;
     const name = `${NAMES[i % NAMES.length]} (prueba)`;
-    const auth = await api('POST', '/auth/register', {
-      body: { email, password: pass, displayName: name, timezone: 'Europe/Madrid' },
-    });
+    let auth;
+    try {
+      auth = await api('POST', '/auth/register', {
+        body: { email, password: pass, displayName: name, timezone: 'Europe/Madrid' },
+      });
+    } catch (err) {
+      // Ya existe de una ejecución anterior: entramos con la misma contraseña.
+      if (!String(err.message).includes('409')) throw err;
+      auth = await api('POST', '/auth/login', { body: { email, password: pass } });
+    }
     const token = auth.accessToken;
     const userId = auth.user.id;
     const instruments = [pickOne(INSTRUMENTS), pickOne(INSTRUMENTS)].filter((v, idx, arr) => arr.indexOf(v) === idx);
