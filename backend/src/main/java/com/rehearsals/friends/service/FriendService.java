@@ -101,6 +101,19 @@ public class FriendService {
         relation.accept(Instant.now());
     }
 
+    /** Comprueba que todos los ids son amigos aceptados del usuario. */
+    @Transactional(readOnly = true)
+    public void requireAcceptedFriends(UUID userId, Collection<UUID> candidateIds) {
+        java.util.Set<UUID> friendIds = friendships.findInvolving(userId, FriendshipStatus.ACCEPTED).stream()
+                .map(f -> other(f, userId))
+                .collect(Collectors.toSet());
+        if (!friendIds.containsAll(candidateIds)) {
+            throw new ApiProblemException(
+                    HttpStatus.FORBIDDEN, "not-a-friend", "Forbidden",
+                    "NOT_A_FRIEND", "Solo puedes añadir a tus amigos aceptados.");
+        }
+    }
+
     /** Cancela una solicitud enviada, rechaza una recibida o quita una amistad. Idempotente. */
     @Transactional
     public void remove(UUID userId, UUID otherId) {

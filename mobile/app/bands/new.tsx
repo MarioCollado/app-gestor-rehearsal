@@ -1,14 +1,19 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Ionicons } from '@expo/vector-icons';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter, type Href } from 'expo-router';
+import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { getApiErrorMessage } from '@/api/errors';
+import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
 import { TextField } from '@/components/ui/TextField';
 import { useThemedStyles } from '@/components/ui/useThemedStyles';
 import { createBand } from '@/features/bands/bandsApi';
 import { createBandSchema, type CreateBandForm } from '@/features/bands/schemas';
+import { listFriends } from '@/features/friends/friendsApi';
 import { deviceTimezone } from '@/lib/timezone';
 import { fontSize, space, type ThemeColors } from '@/theme/tokens';
 
@@ -16,6 +21,8 @@ export default function NewBandScreen() {
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
   const queryClient = useQueryClient();
+  const friends = useQuery({ queryKey: ['friends'], queryFn: listFriends });
+  const [selected, setSelected] = useState<string[]>([]);
   const form = useForm<CreateBandForm>({
     resolver: zodResolver(createBandSchema),
     defaultValues: { name: '' },
@@ -23,7 +30,7 @@ export default function NewBandScreen() {
 
   const mutation = useMutation({
     mutationFn: (values: CreateBandForm) =>
-      createBand({ name: values.name, timezone: deviceTimezone() }),
+      createBand({ name: values.name, timezone: deviceTimezone(), friendIds: selected }),
     onSuccess: async (band) => {
       await queryClient.invalidateQueries({ queryKey: ['bands'] });
       router.replace(`/bands/${band.id}` as Href);
@@ -31,6 +38,10 @@ export default function NewBandScreen() {
   });
 
   const onSubmit = form.handleSubmit((values) => mutation.mutate(values));
+  const toggle = (userId: string) =>
+    setSelected((current) =>
+      current.includes(userId) ? current.filter((id) => id !== userId) : [...current, userId],
+    );
 
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
@@ -50,6 +61,40 @@ export default function NewBandScreen() {
         )}
       />
 
+      {(friends.data?.length ?? 0) > 0 ? (
+        <View style={styles.section}>
+          <Text style={styles.label}>Añadir amigos al grupo</Text>
+          {friends.data?.map((friend) => {
+            const isSelected = selected.includes(friend.userId);
+            return (
+              <Pressable
+                key={friend.userId}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: isSelected }}
+                accessibilityLabel={friend.displayName}
+                onPress={() => toggle(friend.userId)}
+              >
+                <Card style={[styles.friendRow, isSelected && styles.friendRowSelected]}>
+                  <Avatar
+                    userId={friend.userId}
+                    displayName={friend.displayName}
+                    avatarUpdatedAt={friend.avatarUpdatedAt}
+                    size={40}
+                    zoomable={false}
+                  />
+                  <Text style={styles.friendName}>{friend.displayName}</Text>
+                  <Ionicons
+                    name={isSelected ? 'checkmark-circle' : 'ellipse-outline'}
+                    size={24}
+                    color={isSelected ? '#16A34A' : styles.hint.color}
+                  />
+                </Card>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
+
       {mutation.isError ? (
         <Text style={styles.error} accessibilityRole="alert">
           {getApiErrorMessage(mutation.error)}
@@ -64,6 +109,12 @@ export default function NewBandScreen() {
 function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
     container: { flexGrow: 1, padding: space.xxl, gap: space.lg, backgroundColor: c.background },
+    section: { gap: space.sm },
+    label: { fontSize: fontSize.label, color: c.textSecondary },
+    friendRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md },
+    friendRowSelected: { borderColor: '#16A34A', borderWidth: 2 },
+    friendName: { flex: 1, fontSize: fontSize.body, fontWeight: '600', color: c.textPrimary },
+    hint: { color: c.textSecondary },
     error: { fontSize: fontSize.caption, color: c.danger },
   });
 }

@@ -12,6 +12,7 @@ import com.rehearsals.bands.repository.BandMemberRepository;
 import com.rehearsals.bands.repository.BandRepository;
 import com.rehearsals.bands.event.MemberLeftBand;
 import com.rehearsals.common.error.ApiProblemException;
+import com.rehearsals.friends.service.FriendService;
 import com.rehearsals.users.api.UserProfileResponse;
 import com.rehearsals.users.service.UserService;
 import java.time.Instant;
@@ -33,13 +34,16 @@ public class BandService {
     private final BandAccess bandAccess;
     private final UserService userService;
     private final ApplicationEventPublisher eventPublisher;
+    private final FriendService friendService;
 
     public BandService(
             BandRepository bandRepository,
             BandMemberRepository memberRepository,
             BandAccess bandAccess,
             UserService userService,
-            ApplicationEventPublisher eventPublisher) {
+            ApplicationEventPublisher eventPublisher,
+            FriendService friendService) {
+        this.friendService = friendService;
         this.bandRepository = bandRepository;
         this.memberRepository = memberRepository;
         this.bandAccess = bandAccess;
@@ -65,6 +69,17 @@ public class BandService {
                 now);
         bandRepository.save(band);
         memberRepository.save(new BandMember(UUID.randomUUID(), band.getId(), userId, BandRole.OWNER, now));
+
+        // Amigos aceptados añadidos al crear el grupo entran directamente como miembros.
+        List<UUID> friendIds = request.friendIds() == null
+                ? List.of()
+                : request.friendIds().stream().distinct().filter(id -> !id.equals(userId)).toList();
+        if (!friendIds.isEmpty()) {
+            friendService.requireAcceptedFriends(userId, friendIds);
+            for (UUID friendId : friendIds) {
+                memberRepository.save(new BandMember(UUID.randomUUID(), band.getId(), friendId, BandRole.MEMBER, now));
+            }
+        }
         return BandResponse.of(band, BandRole.OWNER);
     }
 
