@@ -143,7 +143,7 @@ async function main() {
 
   // 6. Disponibilidad semanal distinta por persona
   for (const account of accounts) {
-    for (let dow = 0; dow < 7; dow++) {
+    for (let dow = 1; dow <= 7; dow++) { // 1 = lunes, 7 = domingo
       const roll = rnd(10);
       if (roll < 2) {
         await api('PUT', `/availability/rules/${dow}`, { token: account.token, body: { mode: 'ALL_DAY', intervals: [] } });
@@ -176,7 +176,7 @@ async function main() {
       }
     }
     try {
-      await api('PUT', '/availability/rules/6', {
+      await api('PUT', '/availability/rules/7', {
         token: accounts[1].token,
         body: { mode: 'INTERVALS', intervals: randomIntervals(STRESS_SLOTS) },
       });
