@@ -3,12 +3,16 @@ package com.rehearsals.users.api;
 import com.rehearsals.auth.security.AuthenticatedUser;
 import com.rehearsals.instruments.api.InstrumentsRequest;
 import com.rehearsals.instruments.service.InstrumentService;
+import com.rehearsals.users.service.AccountService;
 import com.rehearsals.users.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -22,10 +26,22 @@ public class UserController {
 
     private final UserService userService;
     private final InstrumentService instrumentService;
+    private final AccountService accountService;
 
-    public UserController(UserService userService, InstrumentService instrumentService) {
+    public UserController(
+            UserService userService, InstrumentService instrumentService, AccountService accountService) {
         this.userService = userService;
         this.instrumentService = instrumentService;
+        this.accountService = accountService;
+    }
+
+    @DeleteMapping
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Eliminar mi cuenta (requiere contraseña)")
+    public void deleteMe(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @Valid @RequestBody DeleteAccountRequest request) {
+        accountService.delete(user.userId(), request.password());
     }
 
     @GetMapping

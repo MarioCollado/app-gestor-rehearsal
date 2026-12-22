@@ -111,6 +111,19 @@ public class User {
         return deletedAt;
     }
 
+    public void changePassword(String newHash, Instant now) {
+        this.passwordHash = newHash;
+        this.updatedAt = now;
+    }
+
+    /** Anonimiza la cuenta y libera el correo para que no pueda volver a usarse. */
+    public void deleteAccount(String anonymousEmail, Instant now) {
+        this.deletedAt = now;
+        this.email = anonymousEmail;
+        this.displayName = "Usuario eliminado";
+        this.updatedAt = now;
+    }
+
     public void updateProfile(String displayName, String timezone, Instant now) {
         if (displayName != null) {
             this.displayName = displayName;

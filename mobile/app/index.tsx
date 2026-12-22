@@ -72,7 +72,15 @@ export default function HomeScreen() {
         <NavCard href="/friends" label="AMIGOS" icon="heart" accent="#DB2777" />
       </View>
 
+      <Text style={styles.beta}>
+        Versión de prueba: los grupos, ensayos y fotos pueden verlos los miembros de tus grupos.
+      </Text>
       <Button label="Cerrar sesión" variant="secondary" onPress={() => void signOut()} />
+      <Button
+        label="Eliminar cuenta"
+        variant="text"
+        onPress={() => router.push('/delete-account' as Href)}
+      />
     </ScrollView>
   );
 }
@@ -102,6 +110,7 @@ function makeStyles(c: ThemeColors) {
       alignItems: 'center',
       justifyContent: 'center',
     },
+    beta: { fontSize: fontSize.caption, color: c.textSecondary, textAlign: 'center' },
     badgeText: { color: '#ffffff', fontSize: 11, fontWeight: '700' },
   });
 }

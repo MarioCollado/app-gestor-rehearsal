@@ -28,4 +28,12 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID
             WHERE r.id = :id AND r.revokedAt IS NULL AND r.replacedBy IS NULL
             """)
     int markRotatedIfActive(@Param("id") UUID id, @Param("replacedBy") UUID replacedBy, @Param("now") Instant now);
+
+    @Modifying
+    @Query("""
+            UPDATE RefreshToken r
+            SET r.revokedAt = :now, r.updatedAt = :now
+            WHERE r.userId = :userId AND r.revokedAt IS NULL
+            """)
+    int revokeAllForUser(@Param("userId") UUID userId, @Param("now") Instant now);
 }

@@ -75,6 +75,14 @@ export default function LoginScreen() {
       <Link href={'/(auth)/register' as Href} style={styles.link}>
         ¿No tienes cuenta? Regístrate
       </Link>
+
+      <Link href={'/(auth)/forgot-password' as Href} style={styles.link}>
+        ¿Has olvidado la contraseña?
+      </Link>
+
+      <Text style={styles.beta}>
+        Versión de prueba: los grupos, ensayos y fotos pueden verlos los miembros de tus grupos.
+      </Text>
     </ScrollView>
   );
 }
@@ -86,6 +94,12 @@ function makeStyles(c: ThemeColors) {
     title: { fontSize: fontSize.display, fontWeight: '700', color: c.textPrimary },
     subtitle: { fontSize: fontSize.bodySmall, color: c.textSecondary },
     error: { fontSize: fontSize.caption, color: c.danger },
+    beta: {
+      fontSize: fontSize.caption,
+      color: '#6b7280',
+      textAlign: 'center',
+      marginTop: space.lg,
+    },
     link: {
       color: c.textSecondary,
       fontSize: fontSize.bodySmall,

@@ -42,4 +42,8 @@ public interface FriendshipRepository extends JpaRepository<Friendship, Friendsh
                 or (f.id.requesterId = :b and f.id.addresseeId = :a)
             """)
     Optional<Friendship> findBetween(@Param("a") UUID a, @Param("b") UUID b);
+
+    @Modifying
+    @Query("delete from Friendship f where f.id.requesterId = :userId or f.id.addresseeId = :userId")
+    int deleteInvolving(@Param("userId") UUID userId);
 }

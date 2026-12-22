@@ -34,6 +34,7 @@ function RootStack() {
       <Stack.Screen name="notifications" options={{ title: 'Notificaciones' }} />
       <Stack.Screen name="profile" options={{ title: 'Mi perfil' }} />
       <Stack.Screen name="friends" options={{ title: 'Amigos' }} />
+      <Stack.Screen name="delete-account" options={{ title: 'Eliminar cuenta' }} />
     </Stack>
   );
 }

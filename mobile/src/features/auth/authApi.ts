@@ -60,3 +60,20 @@ export async function uploadAvatar(uri: string): Promise<UserProfile> {
   });
   return data;
 }
+
+export async function requestPasswordReset(email: string): Promise<void> {
+  await apiClient.post('/auth/password-reset/request', { email });
+}
+
+export async function confirmPasswordReset(input: {
+  email: string;
+  code: string;
+  newPassword: string;
+}): Promise<void> {
+  await apiClient.post('/auth/password-reset/confirm', input);
+}
+
+/** Elimina la cuenta. Requiere la contraseña actual. */
+export async function deleteAccount(password: string): Promise<void> {
+  await apiClient.delete('/users/me', { data: { password } });
+}
