@@ -13,7 +13,16 @@
     "android": {
       "package": "com.rehearsals.mobile"
     },
-    "plugins": ["expo-router", "expo-status-bar"],
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Necesitamos la cámara para leer códigos QR de invitación a grupos."
+        }
+      ]
+    ],
     "experiments": {
       "typedRoutes": true
     }

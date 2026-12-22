@@ -57,6 +57,11 @@ export default function JoinBandScreen() {
       ) : null}
 
       <Button label="Unirme" onPress={() => void onSubmit()} loading={mutation.isPending} />
+      <Button
+        label="Escanear código QR"
+        variant="secondary"
+        onPress={() => router.push('/bands/scan' as Href)}
+      />
     </ScrollView>
   );
 }

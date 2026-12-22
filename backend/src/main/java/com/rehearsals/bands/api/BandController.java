@@ -126,4 +126,13 @@ public class BandController {
             @PathVariable UUID bandId) {
         return invitationService.create(bandId, user.userId());
     }
+
+    @PostMapping("/{bandId}/friend-invites")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void inviteFriends(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable UUID bandId,
+            @Valid @RequestBody InviteFriendsRequest request) {
+        bandService.inviteFriends(bandId, user.userId(), request.userIds());
+    }
 }

@@ -81,3 +81,8 @@ export async function acceptBandOffer(bandId: string): Promise<void> {
 export async function declineBandOffer(bandId: string): Promise<void> {
   await apiClient.post(`/band-offers/${bandId}/decline`);
 }
+
+/** Invita a amigos aceptados a un grupo ya creado. Solo OWNER y ADMIN. */
+export async function inviteFriendsToBand(bandId: string, userIds: string[]): Promise<void> {
+  await apiClient.post(`/bands/${bandId}/friend-invites`, { userIds });
+}

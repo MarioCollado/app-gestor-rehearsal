@@ -77,6 +77,14 @@ public class BandMember {
         return member;
     }
 
+    /** Vuelve a invitar a quien salió o fue expulsado: queda pendiente de aceptar. */
+    public void invite(Instant now) {
+        this.role = BandRole.MEMBER;
+        this.status = MembershipStatus.INVITED;
+        this.leftAt = null;
+        this.updatedAt = now;
+    }
+
     /** Acepta una invitación pendiente y pasa a ser miembro activo. */
     public void acceptInvite(Instant now) {
         this.status = MembershipStatus.ACTIVE;

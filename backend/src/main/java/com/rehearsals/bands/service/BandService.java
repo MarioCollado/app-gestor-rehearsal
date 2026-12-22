@@ -96,6 +96,25 @@ public class BandService {
                 .toList();
     }
 
+    /** Invita a amigos aceptados a un grupo existente. Solo OWNER y ADMIN. */
+    @Transactional
+    public void inviteFriends(UUID bandId, UUID actorId, List<UUID> userIds) {
+        bandAccess.requireAdmin(bandId, actorId);
+        List<UUID> ids = userIds.stream().distinct().filter(id -> !id.equals(actorId)).toList();
+        friendService.requireAcceptedFriends(actorId, ids);
+        Instant now = Instant.now();
+        for (UUID id : ids) {
+            memberRepository.findByBandIdAndUserId(bandId, id).ifPresentOrElse(
+                    existing -> {
+                        if (existing.getStatus() == MembershipStatus.LEFT
+                                || existing.getStatus() == MembershipStatus.REMOVED) {
+                            existing.invite(now);
+                        }
+                    },
+                    () -> memberRepository.save(BandMember.invited(UUID.randomUUID(), bandId, id, now)));
+        }
+    }
+
     @Transactional
     public void acceptOffer(UUID bandId, UUID userId) {
         BandMember invite = findInvite(bandId, userId);

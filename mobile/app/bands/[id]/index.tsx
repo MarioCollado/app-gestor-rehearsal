@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
+import { Ionicons } from '@expo/vector-icons';
+import QRCode from 'react-native-qrcode-svg';
 import { getMe } from '@/features/auth/authApi';
 import { MyBandInstruments } from '@/features/bands/MyBandInstruments';
 import { instrumentLabel } from '@/lib/instruments';
@@ -35,6 +37,7 @@ import {
   listMembers,
   removeMember,
   transferOwnership,
+  inviteFriendsToBand,
 } from '@/features/bands/bandsApi';
 import type { BandMember, CreatedInvitation } from '@/features/bands/types';
 
@@ -84,6 +87,17 @@ export default function BandDetailScreen() {
     mutationFn: ({ action, userId }: { action: 'send' | 'accept'; userId: string }) =>
       action === 'send' ? sendFriendRequest(userId) : acceptFriendRequest(userId),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['friends'] }),
+  });
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerSelected, setPickerSelected] = useState<string[]>([]);
+  const memberIds = new Set((members.data ?? []).map((m) => m.userId));
+  const candidateFriends = (friends.data ?? []).filter((f) => !memberIds.has(f.userId));
+  const inviteFriendsMutation = useMutation({
+    mutationFn: () => inviteFriendsToBand(id, pickerSelected),
+    onSuccess: () => {
+      setPickerOpen(false);
+      setPickerSelected([]);
+    },
   });
   const relationOf = (userId: string) => {
     if ((friends.data ?? []).some((f) => f.userId === userId)) return 'friend';
@@ -245,6 +259,9 @@ export default function BandDetailScreen() {
           ) : null}
           {invitation ? (
             <View style={styles.inviteBox}>
+              <View style={styles.qrBox}>
+                <QRCode value={invitation.code} size={180} />
+              </View>
               <Text style={styles.inviteCode}>{invitation.code}</Text>
               <Text style={styles.meta}>
                 Caduca: {new Date(invitation.expiresAt).toLocaleString()}
@@ -267,7 +284,19 @@ export default function BandDetailScreen() {
         </View>
       ) : null}
 
-      <Text style={styles.sectionTitle}>Miembros</Text>
+      <View style={styles.membersHeader}>
+        <Text style={styles.sectionTitle}>Miembros</Text>
+        {canInvite ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Añadir amigos al grupo"
+            style={styles.addButton}
+            onPress={() => setPickerOpen(true)}
+          >
+            <Ionicons name="add" size={22} color="#ffffff" />
+          </Pressable>
+        ) : null}
+      </View>
       {members.isError ? (
         <Text style={styles.error}>{getApiErrorMessage(members.error)}</Text>
       ) : null}
@@ -325,6 +354,73 @@ export default function BandDetailScreen() {
       {leaveMutation.isError ? (
         <Text style={styles.error}>{getApiErrorMessage(leaveMutation.error)}</Text>
       ) : null}
+      <Modal
+        visible={pickerOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPickerOpen(false)}
+      >
+        <View style={styles.overlay}>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => setPickerOpen(false)}
+            accessibilityLabel="Cerrar"
+          />
+          <View style={styles.sheet}>
+            <Text style={styles.sheetTitle}>Añadir amigos</Text>
+            {candidateFriends.length === 0 ? (
+              <Text style={styles.meta}>No tienes amigos pendientes de añadir a este grupo.</Text>
+            ) : null}
+            {candidateFriends.map((friend) => {
+              const checked = pickerSelected.includes(friend.userId);
+              return (
+                <Pressable
+                  key={friend.userId}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked }}
+                  accessibilityLabel={friend.displayName}
+                  style={styles.pickerRow}
+                  onPress={() =>
+                    setPickerSelected((current) =>
+                      current.includes(friend.userId)
+                        ? current.filter((id) => id !== friend.userId)
+                        : [...current, friend.userId],
+                    )
+                  }
+                >
+                  <Avatar
+                    userId={friend.userId}
+                    displayName={friend.displayName}
+                    avatarUpdatedAt={friend.avatarUpdatedAt}
+                    size={36}
+                    zoomable={false}
+                  />
+                  <Text style={styles.memberName}>{friend.displayName}</Text>
+                  <Ionicons
+                    name={checked ? 'checkmark-circle' : 'ellipse-outline'}
+                    size={24}
+                    color={checked ? '#16A34A' : '#6b7280'}
+                  />
+                </Pressable>
+              );
+            })}
+            {inviteFriendsMutation.isError ? (
+              <Text style={styles.error}>{getApiErrorMessage(inviteFriendsMutation.error)}</Text>
+            ) : null}
+            {candidateFriends.length > 0 ? (
+              <Pressable
+                accessibilityRole="button"
+                style={[styles.button, pickerSelected.length === 0 && styles.buttonDisabled]}
+                disabled={pickerSelected.length === 0 || inviteFriendsMutation.isPending}
+                onPress={() => inviteFriendsMutation.mutate()}
+              >
+                <Text style={styles.buttonText}>Enviar invitaciones ({pickerSelected.length})</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+      </Modal>
+
       <Modal
         visible={selectedMember !== null}
         transparent
@@ -425,6 +521,18 @@ const styles = StyleSheet.create({
   meta: { fontSize: 13, color: '#6b7280' },
   section: { gap: 8, marginTop: 8 },
   sectionTitle: { fontSize: 16, fontWeight: '600', marginTop: 16, color: '#111827' },
+  membersHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  addButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#111827',
+  },
+  qrBox: { alignSelf: 'center', padding: 12, borderRadius: 12, backgroundColor: '#ffffff' },
+  pickerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
+  buttonDisabled: { opacity: 0.5 },
   participant: { paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#e5e7eb' },
   error: { color: '#b91c1c', fontSize: 13 },
   button: { backgroundColor: '#111827', borderRadius: 8, padding: 14, alignItems: 'center' },
