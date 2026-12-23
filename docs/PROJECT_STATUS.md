@@ -28,7 +28,7 @@ Diseño de referencia: [DOC.txt](../DOC.txt) (**Diseño definitivo v3**). Reglas
 | Notificaciones de amistad e invitaciones a grupo (V13) | Hecho (FRIEND_REQUEST, FRIEND_ACCEPTED, BAND_INVITATION) | Hecho (pantalla "Notificaciones") | Pendiente en móvil |
 | Script de cuentas de prueba (solo `localhost`, contraseñas en la terminal) | Sin cambios (`scripts/seed-test-users.mjs`) | n/a | Pendiente de ejecutar |
 
-**Importante:** el backend de los bloques de disponibilidad, ensayos, calendario personal y notificaciones se ha escrito sin compilar con Maven en el sandbox (sin acceso a Maven Central ni a Docker). Antes de dar nada por cerrado hay que ejecutar `.\mvnw.cmd clean spring-boot:run "-Dspring-boot.run.profiles=local"` en Windows y comprobar que las migraciones V4, V5 y V6 se aplican.
+**Verificado:** `.\mvnw.cmd clean test` en Windows (23/12/2026): BUILD SUCCESS, 29 tests, 0 fallos, migraciones V1–V14 aplicadas, Testcontainers PostgreSQL 17 operativo con Docker Desktop de 4 GB.
 
 ## 2. Tecnologías y versiones
 
@@ -69,13 +69,12 @@ Todas las decisiones de diseño están en [DOC.txt](../DOC.txt). Las que se han 
 - **Expo:** no aceptar "Fix dependencies" en `npx expo install --check` (baja React y deja `node_modules` roto).
 - **npm audit:** 3 vulnerabilidades moderadas. No ejecutar `npm audit fix --force` sin aprobación.
 - **Memoria de Docker Desktop:** con 1,9 GB los tests de Testcontainers (PostgreSQL 17) no arrancan. Con `memory=4GB` en `%USERPROFILE%\.wslconfig` y `wsl --shutdown` se ejecutan bien. No añadir esperas ni desactivar tests.
-- **Backend sin compilar con los últimos cambios:** V9–V13, notificaciones y `MatchService` (resta de ensayos) aún no se han ejecutado con `.\mvnw.cmd clean test`.
 - **Avatar:** la corrección de subida de foto (`apiClient.put`) está pendiente de confirmar en dispositivo.
 - **Sin notificaciones push:** solo dentro de la app.
 
 ## 5. Próximas tareas
 
-1. **Verificación en Windows:** `git pull origin dev`, `.\mvnw.cmd clean test` en `backend` (V9–V13 y tests de Testcontainers), `node scripts/seed-test-users.mjs` y después probar con dos cuentas amistades, invitaciones, QR, sugerencias, colores de disponibilidad y notificaciones.
+1. **Verificación en Windows:** `git pull origin dev`, `node scripts/seed-test-users.mjs` y después probar con dos cuentas amistades, invitaciones, QR, sugerencias, colores de disponibilidad y notificaciones.
 2. Corregir lo que aparezca en esa verificación.
 3. Ejecutar `AuthConcurrencyIntegrationTest`, `AvailabilityTimezoneImpactProviderTest` y `AvatarServiceTest` y añadir el test de respuesta concurrente a un ensayo.
 5. Actualizar la documentación de API si cambia algún contrato.
