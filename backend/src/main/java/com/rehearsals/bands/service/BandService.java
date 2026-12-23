@@ -36,6 +36,7 @@ public class BandService {
     private final UserService userService;
     private final ApplicationEventPublisher eventPublisher;
     private final FriendService friendService;
+    private final com.rehearsals.notifications.service.NotificationService notifications;
 
     public BandService(
             BandRepository bandRepository,
@@ -43,7 +44,9 @@ public class BandService {
             BandAccess bandAccess,
             UserService userService,
             ApplicationEventPublisher eventPublisher,
-            FriendService friendService) {
+            FriendService friendService,
+            com.rehearsals.notifications.service.NotificationService notifications) {
+        this.notifications = notifications;
         this.friendService = friendService;
         this.bandRepository = bandRepository;
         this.memberRepository = memberRepository;
@@ -79,6 +82,10 @@ public class BandService {
             friendService.requireAcceptedFriends(userId, friendIds);
             for (UUID friendId : friendIds) {
                 memberRepository.save(BandMember.invited(UUID.randomUUID(), band.getId(), friendId, now));
+                notifications.notify(java.util.List.of(friendId),
+                        com.rehearsals.notifications.domain.NotificationType.BAND_INVITATION,
+                        java.util.Map.of("bandId", band.getId(), "bandName", band.getName(),
+                                "userId", userId, "name", displayName(userId)));
             }
         }
         return BandResponse.of(band, BandRole.OWNER);
@@ -112,6 +119,15 @@ public class BandService {
                         }
                     },
                     () -> memberRepository.save(BandMember.invited(UUID.randomUUID(), bandId, id, now)));
+        }
+        String bandName = bandRepository.findById(bandId).map(b -> b.getName()).orElse("un grupo");
+        for (UUID id : ids) {
+            memberRepository.findByBandIdAndUserId(bandId, id)
+                    .filter(m -> m.getStatus() == MembershipStatus.INVITED)
+                    .ifPresent(m -> notifications.notify(java.util.List.of(id),
+                            com.rehearsals.notifications.domain.NotificationType.BAND_INVITATION,
+                            java.util.Map.of("bandId", bandId, "bandName", bandName,
+                                    "userId", actorId, "name", displayName(actorId))));
         }
     }
 
@@ -345,5 +361,10 @@ public class BandService {
                     "VALIDATION_ERROR",
                     "minRehearsalMinutes must be a multiple of 15 between 15 and 720.");
         }
+    }
+
+    private String displayName(UUID userId) {
+        var profile = userService.getProfiles(java.util.List.of(userId)).get(userId);
+        return profile == null ? "Alguien" : profile.displayName();
     }
 }

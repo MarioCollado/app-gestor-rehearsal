@@ -9,6 +9,9 @@ import com.rehearsals.friends.domain.Friendship;
 import com.rehearsals.friends.domain.FriendshipId;
 import com.rehearsals.friends.domain.FriendshipStatus;
 import com.rehearsals.friends.repository.FriendshipRepository;
+import com.rehearsals.notifications.domain.NotificationType;
+import com.rehearsals.notifications.service.NotificationService;
+import java.util.Map;
 import com.rehearsals.users.domain.User;
 import com.rehearsals.users.repository.UserRepository;
 import java.time.Instant;
@@ -32,14 +35,17 @@ public class FriendService {
     private final FriendshipRepository friendships;
     private final UserRepository users;
     private final BandMemberRepository bandMembers;
+    private final NotificationService notifications;
 
     public FriendService(
             FriendshipRepository friendships,
             UserRepository users,
-            BandMemberRepository bandMembers) {
+            BandMemberRepository bandMembers,
+            NotificationService notifications) {
         this.friendships = friendships;
         this.users = users;
         this.bandMembers = bandMembers;
+        this.notifications = notifications;
     }
 
     @Transactional(readOnly = true)
@@ -84,10 +90,13 @@ public class FriendService {
             if (relation.getStatus() == FriendshipStatus.PENDING
                     && relation.getId().getRequesterId().equals(targetId)) {
                 relation.accept(now);
+                notifyAccepted(targetId, userId);
             }
             return;
         }
         friendships.save(new Friendship(new FriendshipId(userId, targetId), now));
+        notifications.notify(List.of(targetId), NotificationType.FRIEND_REQUEST,
+                Map.of("userId", userId, "name", nameOf(userId)));
     }
 
     /** Acepta una solicitud que te ha enviado otro usuario. */
@@ -99,6 +108,7 @@ public class FriendService {
                         HttpStatus.NOT_FOUND, "friend-request-not-found", "Not found",
                         "FRIEND_REQUEST_NOT_FOUND", "No hay ninguna solicitud pendiente de ese usuario."));
         relation.accept(Instant.now());
+        notifyAccepted(requesterId, userId);
     }
 
     /** Comprueba que todos los ids son amigos aceptados del usuario. */
@@ -145,5 +155,14 @@ public class FriendService {
                 user.getDisplayName(),
                 user.getAvatarUpdatedAt(),
                 user.getInstruments().stream().sorted().toList());
+    }
+
+    private void notifyAccepted(UUID requesterId, UUID acceptorId) {
+        notifications.notify(List.of(requesterId), NotificationType.FRIEND_ACCEPTED,
+                Map.of("userId", acceptorId, "name", nameOf(acceptorId)));
+    }
+
+    private String nameOf(UUID userId) {
+        return users.findById(userId).map(User::getDisplayName).orElse("Alguien");
     }
 }

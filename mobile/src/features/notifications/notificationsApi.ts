@@ -1,12 +1,25 @@
 import { apiClient } from '@/api/client';
 
 export type NotificationType =
-  'REHEARSAL_CONFIRMED' | 'REHEARSAL_CANCELLED' | 'REHEARSAL_MODIFIED' | 'PARTICIPANT_LEFT';
+  | 'REHEARSAL_CONFIRMED'
+  | 'REHEARSAL_CANCELLED'
+  | 'REHEARSAL_MODIFIED'
+  | 'PARTICIPANT_LEFT'
+  | 'FRIEND_REQUEST'
+  | 'FRIEND_ACCEPTED'
+  | 'BAND_INVITATION';
 
 export interface AppNotification {
   id: string;
   type: NotificationType;
-  payload: { bandId?: string; rehearsalId?: string; startsAt?: string };
+  payload: {
+    bandId?: string;
+    rehearsalId?: string;
+    startsAt?: string;
+    bandName?: string;
+    name?: string;
+    userId?: string;
+  };
   createdAt: string;
   readAt: string | null;
 }
