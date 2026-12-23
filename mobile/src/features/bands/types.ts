@@ -8,6 +8,8 @@ export interface Band {
   timezone: string;
   minRehearsalMinutes: number;
   role: BandRole;
+  /** Prioridad propia en este grupo: 1 alta, 2 media, 3 baja. */
+  myPriority: 1 | 2 | 3;
 }
 
 export interface BandMember {

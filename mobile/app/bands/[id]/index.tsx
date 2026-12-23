@@ -6,6 +6,7 @@ import QRCode from 'react-native-qrcode-svg';
 import { getMe } from '@/features/auth/authApi';
 import { MyBandInstruments } from '@/features/bands/MyBandInstruments';
 import { instrumentLabel } from '@/lib/instruments';
+
 import {
   ActivityIndicator,
   Modal,
@@ -38,6 +39,7 @@ import {
   removeMember,
   transferOwnership,
   inviteFriendsToBand,
+  setMyPriority,
 } from '@/features/bands/bandsApi';
 import type { BandMember, CreatedInvitation } from '@/features/bands/types';
 
@@ -46,6 +48,12 @@ const ROLE_LABEL: Record<string, string> = {
   ADMIN: 'Admin',
   MEMBER: 'Miembro',
 };
+
+const PRIORITY_OPTIONS: { value: 1 | 2 | 3; label: string }[] = [
+  { value: 1, label: 'Alta' },
+  { value: 2, label: 'Media' },
+  { value: 3, label: 'Baja' },
+];
 
 export default function BandDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -179,6 +187,10 @@ export default function BandDetailScreen() {
     onSuccess: (created) => setInvitation(created),
   });
 
+  const priorityMutation = useMutation({
+    mutationFn: (priority: 1 | 2 | 3) => setMyPriority(id, priority),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['bands', id] }),
+  });
   const leaveMutation = useMutation({
     mutationFn: () => leaveBand(id),
     onSuccess: async () => {
@@ -331,6 +343,35 @@ export default function BandDetailScreen() {
         );
       })}
 
+      <View style={styles.myInstruments}>
+        <Text style={styles.sectionTitle}>Mi prioridad en este grupo</Text>
+        <View style={styles.priorityRow}>
+          {PRIORITY_OPTIONS.map((option) => {
+            const active = band.data.myPriority === option.value;
+            return (
+              <Pressable
+                key={option.value}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                style={[styles.priorityChip, active && styles.priorityChipActive]}
+                onPress={() => priorityMutation.mutate(option.value)}
+                disabled={priorityMutation.isPending}
+              >
+                <Text style={[styles.priorityText, active && styles.priorityTextActive]}>
+                  {option.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Text style={styles.meta}>
+          Si un ensayo de otro grupo menos prioritario coincide con este, no bloquea las sugerencias
+          de este grupo.
+        </Text>
+        {priorityMutation.isError ? (
+          <Text style={styles.error}>{getApiErrorMessage(priorityMutation.error)}</Text>
+        ) : null}
+      </View>
       {me.data && myMember ? (
         <View style={styles.myInstruments}>
           <Text style={styles.sectionTitle}>Mis instrumentos en este grupo</Text>
@@ -559,4 +600,17 @@ const styles = StyleSheet.create({
   memberRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   memberText: { flex: 1, gap: 2 },
   myInstruments: { gap: 8 },
+  priorityRow: { flexDirection: 'row', gap: 8 },
+  priorityChip: {
+    minHeight: 44,
+    paddingHorizontal: 14,
+    justifyContent: 'center',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    backgroundColor: '#FFFFFF',
+  },
+  priorityChipActive: { backgroundColor: '#111827', borderColor: '#111827' },
+  priorityText: { fontSize: 14, fontWeight: '600', color: '#111827' },
+  priorityTextActive: { color: '#FFFFFF' },
 });

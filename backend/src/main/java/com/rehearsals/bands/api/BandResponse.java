@@ -9,14 +9,20 @@ public record BandResponse(
         String name,
         String timezone,
         int minRehearsalMinutes,
-        BandRole role) {
+        BandRole role,
+        int myPriority) {
 
     public static BandResponse of(Band band, BandRole role) {
+        return of(band, role, 2);
+    }
+
+    public static BandResponse of(Band band, BandRole role, int myPriority) {
         return new BandResponse(
                 band.getId(),
                 band.getName(),
                 band.getTimezone(),
                 band.getMinRehearsalMinutes(),
-                role);
+                role,
+                myPriority);
     }
 }

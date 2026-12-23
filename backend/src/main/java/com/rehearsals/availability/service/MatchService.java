@@ -112,7 +112,8 @@ public class MatchService {
             String name = profile == null ? "Usuario" : profile.displayName();
             MemberAvailability raw = availabilityOf(userId, name, zone, windowFrom, windowTo,
                     rules.getOrDefault(userId, Map.of()), overrides.getOrDefault(userId, Map.of()));
-            List<Span> free = subtract(raw.spans(), busySpans(userId, busyFrom, busyTo));
+            List<Span> free = subtract(
+                    raw.spans(), busySpans(userId, bandId, member.getPriority(), busyFrom, busyTo));
             memberData.add(new MemberAvailability(userId, name, raw.declared(), free));
         }
 
@@ -206,10 +207,21 @@ public class MatchService {
         return new MemberAvailability(userId, name, declared, AvailabilityCore.merge(spans));
     }
 
-    /** Ensayos ocupando a la persona (en cualquier grupo), salvo los que ha rechazado. */
-    private List<Span> busySpans(UUID userId, Instant from, Instant to) {
+    /**
+     * Ensayos que ocupan a la persona al agendar en {@code bandId} con prioridad {@code priority}.
+     * Un ensayo de otro grupo solo ocupa si ese grupo es igual o más prioritario; si es menos prioritario,
+     * la persona prioriza este grupo. Se ignoran los que ha rechazado.
+     */
+    private List<Span> busySpans(UUID userId, UUID bandId, int priority, Instant from, Instant to) {
+        Map<UUID, Integer> priorityByBand = memberRepository
+                .findByUserIdAndStatus(userId, MembershipStatus.ACTIVE).stream()
+                .collect(Collectors.toMap(BandMember::getBandId, BandMember::getPriority, (a, b) -> a));
         return rehearsalResponses.findActiveForUserBetween(userId, RehearsalStatus.CANCELLED, from, to).stream()
                 .filter(response -> response.getStatus() != ParticipantResponse.DECLINED)
+                .filter(response -> {
+                    UUID otherBand = response.getRehearsal().getBandId();
+                    return (bandId != null && otherBand.equals(bandId)) || priorityByBand.getOrDefault(otherBand, 2) <= priority;
+                })
                 .map(response -> new Span(
                         response.getRehearsal().getStartsAt(),
                         response.getRehearsal().getEndsAt()))
@@ -263,7 +275,8 @@ public class MatchService {
                 .collect(Collectors.toMap(AvailabilityOverride::getDate, Function.identity()));
         Instant busyFrom = windowFrom.atStartOfDay(zone).toInstant();
         Instant busyTo = windowTo.plusDays(1).atStartOfDay(zone).toInstant();
-        List<Span> busy = busySpans(userId, busyFrom, busyTo);
+        // Calendario propio: cualquier ensayo ocupa, sea cual sea la prioridad de su grupo.
+        List<Span> busy = busySpans(userId, null, Integer.MAX_VALUE, busyFrom, busyTo);
 
         List<PersonalDayDto> days = new ArrayList<>();
         for (LocalDate day = from; !day.isAfter(to); day = day.plusDays(1)) {

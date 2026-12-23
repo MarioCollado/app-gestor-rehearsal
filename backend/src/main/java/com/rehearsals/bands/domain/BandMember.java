@@ -50,6 +50,10 @@ public class BandMember {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    /** Prioridad del músico en este grupo: 1 alta, 2 media, 3 baja. */
+    @Column(nullable = false)
+    private int priority = 2;
+
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "band_member_instruments", joinColumns = @JoinColumn(name = "member_id"))
     @Enumerated(EnumType.STRING)
@@ -128,6 +132,15 @@ public class BandMember {
 
     public BandRole getRole() {
         return role;
+    }
+
+    public int getPriority() {
+        return priority;
+    }
+
+    public void changePriority(int newPriority, Instant now) {
+        this.priority = newPriority;
+        this.updatedAt = now;
     }
 
     public MembershipStatus getStatus() {

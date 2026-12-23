@@ -86,3 +86,7 @@ export async function declineBandOffer(bandId: string): Promise<void> {
 export async function inviteFriendsToBand(bandId: string, userIds: string[]): Promise<void> {
   await apiClient.post(`/bands/${bandId}/friend-invites`, { userIds });
 }
+
+export async function setMyPriority(bandId: string, priority: 1 | 2 | 3): Promise<void> {
+  await apiClient.put(`/bands/${bandId}/members/me/priority`, { priority });
+}

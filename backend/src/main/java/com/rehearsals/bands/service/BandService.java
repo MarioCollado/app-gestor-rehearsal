@@ -155,15 +155,24 @@ public class BandService {
         List<BandMember> memberships = memberRepository.findByUserIdAndStatus(userId, MembershipStatus.ACTIVE);
         Map<UUID, BandRole> roleByBand = memberships.stream()
                 .collect(java.util.stream.Collectors.toMap(BandMember::getBandId, BandMember::getRole));
+        Map<UUID, Integer> priorityByBand = memberships.stream()
+                .collect(java.util.stream.Collectors.toMap(BandMember::getBandId, BandMember::getPriority));
         return bandRepository.findAllByIdInAndDeletedAtIsNull(roleByBand.keySet()).stream()
-                .map(band -> BandResponse.of(band, roleByBand.get(band.getId())))
+                .map(band -> BandResponse.of(band, roleByBand.get(band.getId()),
+                        priorityByBand.getOrDefault(band.getId(), 2)))
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public BandResponse get(UUID bandId, UUID userId) {
         BandMember membership = bandAccess.requireActiveMember(bandId, userId);
-        return BandResponse.of(loadActiveBand(bandId), membership.getRole());
+        return BandResponse.of(loadActiveBand(bandId), membership.getRole(), membership.getPriority());
+    }
+
+    @Transactional
+    public void changeMyPriority(UUID bandId, UUID userId, int priority) {
+        BandMember membership = bandAccess.requireActiveMember(bandId, userId);
+        membership.changePriority(priority, Instant.now());
     }
 
     @Transactional(readOnly = true)

@@ -76,6 +76,15 @@ public class BandController {
         bandService.delete(bandId, user.userId());
     }
 
+    @PutMapping("/{bandId}/members/me/priority")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void updateMyPriority(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable UUID bandId,
+            @Valid @RequestBody PriorityRequest request) {
+        bandService.changeMyPriority(bandId, user.userId(), request.priority());
+    }
+
     @PutMapping("/{bandId}/members/me/instruments")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void updateMyInstruments(

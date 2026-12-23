@@ -115,9 +115,12 @@ export default function ProposeRehearsalScreen() {
         suggestionBlocks(span.start, span.end).map((block) => ({
           key: `${day.date}-${block.start}`,
           span: block,
+          // Primero los días en los que todos han declarado su disponibilidad.
+          complete: day.declaration.complete,
         })),
       ),
     )
+    .sort((a, b) => Number(b.complete) - Number(a.complete))
     .slice(0, 8);
   const someoneMissing = (suggestions.data ?? []).some((day) => !day.declaration.complete);
 
