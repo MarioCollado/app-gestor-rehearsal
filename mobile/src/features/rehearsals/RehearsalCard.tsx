@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useThemedStyles } from '@/components/ui/useThemedStyles';
+import { useTheme } from '@/theme/ThemeProvider';
 import { formatTime } from '@/lib/dates';
 import { fontSize, radius, space, type ThemeColors } from '@/theme/tokens';
 import type { RehearsalSummary } from './rehearsalsApi';
@@ -8,11 +9,14 @@ import type { RehearsalSummary } from './rehearsalsApi';
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
 /** Icono y color por estado: verde confirmado, amarillo pendiente, rojo cancelado, negro caducado. */
-function statusVisual(rehearsal: RehearsalSummary): { icon: IconName; color: string } {
-  if (rehearsal.status === 'CANCELLED') return { icon: 'close-circle', color: '#DC2626' };
-  if (rehearsal.status === 'CONFIRMED') return { icon: 'checkmark-circle', color: '#16A34A' };
-  if (rehearsal.expired) return { icon: 'ellipse', color: '#111827' };
-  return { icon: 'ellipse', color: '#EAB308' };
+function statusVisual(
+  rehearsal: RehearsalSummary,
+  c: ThemeColors,
+): { icon: IconName; color: string } {
+  if (rehearsal.status === 'CANCELLED') return { icon: 'close-circle', color: c.danger };
+  if (rehearsal.status === 'CONFIRMED') return { icon: 'checkmark-circle', color: c.success };
+  if (rehearsal.expired) return { icon: 'ellipse', color: c.neutral };
+  return { icon: 'ellipse', color: c.warning };
 }
 
 function statusText(rehearsal: RehearsalSummary): string {
@@ -36,6 +40,7 @@ export function RehearsalDayCard({
   onOpen: (rehearsalId: string) => void;
 }) {
   const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   return (
     <View style={styles.card}>
       <Text style={styles.day}>{dayLabel}</Text>
@@ -45,7 +50,7 @@ export function RehearsalDayCard({
         contentContainerStyle={styles.row}
       >
         {rehearsals.map((rehearsal) => {
-          const visual = statusVisual(rehearsal);
+          const visual = statusVisual(rehearsal, colors);
           return (
             <Pressable
               key={rehearsal.id}

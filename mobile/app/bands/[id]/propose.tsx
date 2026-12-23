@@ -346,12 +346,12 @@ function makeStyles(c: ThemeColors) {
       paddingHorizontal: space.xs,
       gap: 2,
       borderRadius: radius.card,
-      backgroundColor: 'rgba(22, 163, 74, 0.14)',
+      backgroundColor: c.successSurface,
       borderWidth: 1,
-      borderColor: 'rgba(22, 163, 74, 0.7)',
+      borderColor: c.success,
       ...Platform.select({
         ios: {
-          shadowColor: '#15803D',
+          shadowColor: c.success,
           shadowOpacity: 0.18,
           shadowRadius: 6,
           shadowOffset: { width: 0, height: 2 },
@@ -364,7 +364,7 @@ function makeStyles(c: ThemeColors) {
     suggestionWeekday: {
       fontSize: fontSize.caption,
       fontWeight: '700',
-      color: '#15803D',
+      color: c.success,
       textTransform: 'uppercase',
       letterSpacing: 0.5,
     },
@@ -377,13 +377,13 @@ function makeStyles(c: ThemeColors) {
     suggestionClash: {
       fontSize: fontSize.meta,
       fontWeight: '600',
-      color: '#B45309',
+      color: c.warning,
       textAlign: 'center',
     },
     suggestionTime: {
       fontSize: fontSize.meta,
       fontWeight: '600',
-      color: '#15803D',
+      color: c.success,
       marginTop: space.xs,
     },
     container: { padding: space.lg, gap: space.md, backgroundColor: c.background, flexGrow: 1 },

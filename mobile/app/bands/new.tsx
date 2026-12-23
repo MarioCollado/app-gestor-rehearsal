@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { TextField } from '@/components/ui/TextField';
 import { useThemedStyles } from '@/components/ui/useThemedStyles';
+import { useTheme } from '@/theme/ThemeProvider';
 import { createBand } from '@/features/bands/bandsApi';
 import { createBandSchema, type CreateBandForm } from '@/features/bands/schemas';
 import { listFriends } from '@/features/friends/friendsApi';
@@ -19,6 +20,7 @@ import { fontSize, space, type ThemeColors } from '@/theme/tokens';
 
 export default function NewBandScreen() {
   const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const router = useRouter();
   const queryClient = useQueryClient();
   const friends = useQuery({ queryKey: ['friends'], queryFn: listFriends });
@@ -86,7 +88,7 @@ export default function NewBandScreen() {
                   <Ionicons
                     name={isSelected ? 'checkmark-circle' : 'ellipse-outline'}
                     size={24}
-                    color={isSelected ? '#16A34A' : styles.hint.color}
+                    color={isSelected ? colors.success : styles.hint.color}
                   />
                 </Card>
               </Pressable>
@@ -112,7 +114,7 @@ function makeStyles(c: ThemeColors) {
     section: { gap: space.sm },
     label: { fontSize: fontSize.label, color: c.textSecondary },
     friendRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md },
-    friendRowSelected: { borderColor: '#16A34A', borderWidth: 2 },
+    friendRowSelected: { borderColor: c.success, borderWidth: 2 },
     friendName: { flex: 1, fontSize: fontSize.body, fontWeight: '600', color: c.textPrimary },
     hint: { color: c.textSecondary },
     error: { fontSize: fontSize.caption, color: c.danger },

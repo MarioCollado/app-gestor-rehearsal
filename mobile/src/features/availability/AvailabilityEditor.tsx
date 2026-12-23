@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { ErrorState, LoadingState } from '@/components/ui/StateView';
 import { TimeField } from '@/components/ui/PickerFields';
 import { useThemedStyles } from '@/components/ui/useThemedStyles';
+import { useTheme } from '@/theme/ThemeProvider';
 import {
   listPersonalDays,
   listRules,
@@ -37,12 +38,9 @@ type Slot = { id: number; start: string; end: string };
 let slotId = 1;
 const slotFrom = (start: string, end: string): Slot => ({ id: slotId++, start, end });
 
-const STATE_COLOR: Record<PersonalDayState, string> = {
-  FREE: '#16A34A',
-  PARTIAL: '#EAB308',
-  BUSY: '#DC2626',
-  UNDECLARED: '#9CA3AF',
-};
+function stateColors(c: ThemeColors): Record<PersonalDayState, string> {
+  return { FREE: c.success, PARTIAL: c.warning, BUSY: c.danger, UNDECLARED: c.neutral };
+}
 
 const STATE_LABEL: Record<PersonalDayState, string> = {
   FREE: 'Libre',
@@ -56,6 +54,8 @@ const WEEKDAY_INITIAL = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
 /** Próximos 14 días según cómo quedan tras declarar disponibilidad y agendar ensayos. */
 function DayStrip() {
   const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
+  const stateColor = stateColors(colors);
   const [range] = useState(() => {
     const start = new Date();
     const end = new Date(start);
@@ -76,7 +76,7 @@ function DayStrip() {
             <View
               key={day.date}
               accessibilityLabel={`${date.getDate()}: ${STATE_LABEL[day.state]}`}
-              style={[styles.cell, { backgroundColor: STATE_COLOR[day.state] }]}
+              style={[styles.cell, { backgroundColor: stateColor[day.state] }]}
             >
               <Text style={styles.cellWeekday}>{WEEKDAY_INITIAL[date.getDay()]}</Text>
               <Text style={styles.cellDay}>{date.getDate()}</Text>
@@ -86,9 +86,9 @@ function DayStrip() {
       </View>
       {days.isError ? <Text style={styles.error}>{getApiErrorMessage(days.error)}</Text> : null}
       <View style={styles.legend}>
-        {(Object.keys(STATE_COLOR) as PersonalDayState[]).map((state) => (
+        {(Object.keys(stateColor) as PersonalDayState[]).map((state) => (
           <View key={state} style={styles.legendItem}>
-            <View style={[styles.legendDot, { backgroundColor: STATE_COLOR[state] }]} />
+            <View style={[styles.legendDot, { backgroundColor: stateColor[state] }]} />
             <Text style={styles.hint}>{STATE_LABEL[state]}</Text>
           </View>
         ))}
@@ -285,8 +285,8 @@ function makeStyles(c: ThemeColors) {
       paddingVertical: space.xs,
       borderRadius: radius.control,
     },
-    cellWeekday: { color: '#FFFFFF', fontSize: fontSize.caption, fontWeight: '600' },
-    cellDay: { color: '#FFFFFF', fontSize: fontSize.bodySmall, fontWeight: '700' },
+    cellWeekday: { color: c.onPrimary, fontSize: fontSize.caption, fontWeight: '600' },
+    cellDay: { color: c.onPrimary, fontSize: fontSize.bodySmall, fontWeight: '700' },
     legend: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
     legendItem: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
     legendDot: { width: 10, height: 10, borderRadius: 5 },
