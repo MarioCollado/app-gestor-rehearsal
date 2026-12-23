@@ -6,6 +6,8 @@ import { getApiErrorMessage } from '@/api/errors';
 import { getMatches, type MatchDay } from '@/features/calendar/calendarApi';
 import { listRehearsals, type RehearsalSummary } from '@/features/rehearsals/rehearsalsApi';
 import { formatTime, toIsoDate } from '@/lib/dates';
+import { useThemedStyles } from '@/components/ui/useThemedStyles';
+import type { ThemeColors } from '@/theme/tokens';
 
 const WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 const MONTHS = [
@@ -34,6 +36,7 @@ function stateOf(date: Date, today: Date, match: MatchDay | undefined): DayState
 }
 
 export default function CalendarScreen() {
+  const styles = useThemedStyles(makeStyles);
   const { id } = useLocalSearchParams<{ id: string }>();
   const today = new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
   const [monthStart, setMonthStart] = useState(
@@ -169,6 +172,7 @@ export default function CalendarScreen() {
 }
 
 function ConfirmedRehearsals({ items }: { items: RehearsalSummary[] }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.confirmedBox}>
       <Text style={styles.detailTitle}>Ensayos confirmados</Text>
@@ -183,6 +187,7 @@ function ConfirmedRehearsals({ items }: { items: RehearsalSummary[] }) {
 }
 
 function DayDetail({ iso, match }: { iso: string; match: MatchDay | undefined }) {
+  const styles = useThemedStyles(makeStyles);
   if (!match) {
     return <Text style={styles.detail}>Sin datos para {iso}.</Text>;
   }
@@ -223,50 +228,58 @@ function DayDetail({ iso, match }: { iso: string; match: MatchDay | undefined })
   );
 }
 
-const styles = StyleSheet.create({
-  container: { padding: 12, gap: 10, backgroundColor: '#ffffff' },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  title: { fontSize: 18, fontWeight: '700', color: '#111827' },
-  nav: { color: '#2563eb', fontSize: 15 },
-  navDisabled: { color: '#d1d5db' },
-  error: { color: '#b91c1c' },
-  weekRow: { flexDirection: 'row' },
-  weekday: { flex: 1, textAlign: 'center', color: '#6b7280', fontSize: 12, paddingVertical: 4 },
-  cell: {
-    flex: 1,
-    minHeight: 48,
-    margin: 2,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: 'transparent',
-  },
-  full: { backgroundColor: '#dcfce7', borderColor: '#16a34a' },
-  partial: { backgroundColor: '#fef3c7', borderColor: '#f59e0b' },
-  none: { backgroundColor: '#f9fafb' },
-  unknown: { backgroundColor: '#ffffff', borderColor: '#e5e7eb' },
-  past: { backgroundColor: '#ffffff' },
-  confirmed: { backgroundColor: '#ede9fe', borderColor: '#7c3aed', borderWidth: 2 },
-  confirmedDot: { fontSize: 8, color: '#7c3aed', marginTop: 2 },
-  confirmedSwatch: { color: '#7c3aed' },
-  confirmedBox: {
-    borderWidth: 1,
-    borderColor: '#7c3aed',
-    borderRadius: 10,
-    padding: 12,
-    gap: 6,
-    backgroundColor: '#f5f3ff',
-  },
-  selected: { borderColor: '#111827', borderWidth: 2 },
-  dayNumber: { fontSize: 15, color: '#111827' },
-  pastText: { color: '#d1d5db' },
-  dot: { fontSize: 8, color: '#16a34a', marginTop: 2 },
-  legend: { flexDirection: 'row', gap: 16, marginTop: 4 },
-  legendItem: { fontSize: 12, color: '#374151' },
-  fullSwatch: { color: '#16a34a' },
-  partialSwatch: { color: '#f59e0b' },
-  detailBox: { borderWidth: 1, borderColor: '#e5e7eb', borderRadius: 10, padding: 12, gap: 6 },
-  detailTitle: { fontSize: 15, fontWeight: '600', color: '#111827' },
-  detail: { fontSize: 14, color: '#374151' },
-});
+function makeStyles(c: ThemeColors) {
+  return StyleSheet.create({
+    container: { padding: 12, gap: 10, backgroundColor: c.surface },
+    header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+    title: { fontSize: 18, fontWeight: '700', color: c.textPrimary },
+    nav: { color: c.primary, fontSize: 15 },
+    navDisabled: { color: c.textDisabled },
+    error: { color: c.danger },
+    weekRow: { flexDirection: 'row' },
+    weekday: {
+      flex: 1,
+      textAlign: 'center',
+      color: c.textSecondary,
+      fontSize: 12,
+      paddingVertical: 4,
+    },
+    cell: {
+      flex: 1,
+      minHeight: 48,
+      margin: 2,
+      borderRadius: 8,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 1,
+      borderColor: 'transparent',
+    },
+    full: { backgroundColor: c.successSurface, borderColor: c.success },
+    partial: { backgroundColor: c.warningSurface, borderColor: c.warning },
+    none: { backgroundColor: c.surfaceSecondary },
+    unknown: { backgroundColor: c.surface, borderColor: c.border },
+    past: { backgroundColor: c.surface },
+    confirmed: { backgroundColor: c.confirmedSurface, borderColor: c.confirmed, borderWidth: 2 },
+    confirmedDot: { fontSize: 8, color: c.confirmed, marginTop: 2 },
+    confirmedSwatch: { color: c.confirmed },
+    confirmedBox: {
+      borderWidth: 1,
+      borderColor: c.confirmed,
+      borderRadius: 10,
+      padding: 12,
+      gap: 6,
+      backgroundColor: c.confirmedSurface,
+    },
+    selected: { borderColor: c.primary, borderWidth: 2 },
+    dayNumber: { fontSize: 15, color: c.textPrimary },
+    pastText: { color: c.textDisabled },
+    dot: { fontSize: 8, color: c.success, marginTop: 2 },
+    legend: { flexDirection: 'row', gap: 16, marginTop: 4 },
+    legendItem: { fontSize: 12, color: c.textSecondary },
+    fullSwatch: { color: c.success },
+    partialSwatch: { color: c.warning },
+    detailBox: { borderWidth: 1, borderColor: c.border, borderRadius: 10, padding: 12, gap: 6 },
+    detailTitle: { fontSize: 15, fontWeight: '600', color: c.textPrimary },
+    detail: { fontSize: 14, color: c.textSecondary },
+  });
+}

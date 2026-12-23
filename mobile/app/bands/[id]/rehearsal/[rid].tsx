@@ -11,6 +11,8 @@ import {
   Text,
   View,
 } from 'react-native';
+import { useThemedStyles } from '@/components/ui/useThemedStyles';
+import type { ThemeColors } from '@/theme/tokens';
 import { getApiErrorMessage } from '@/api/errors';
 import { Avatar } from '@/components/ui/Avatar';
 import { useSession } from '@/features/auth/SessionProvider';
@@ -30,6 +32,7 @@ const STATUS_LABEL = {
 const RESPONSE_LABEL = { PENDING: 'Pendiente', ACCEPTED: 'Acepta', DECLINED: 'No puede' } as const;
 
 export default function RehearsalDetailScreen() {
+  const styles = useThemedStyles(makeStyles);
   const { id, rid } = useLocalSearchParams<{ id: string; rid: string }>();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -102,7 +105,7 @@ export default function RehearsalDetailScreen() {
               hitSlop={12}
               style={{ paddingRight: 12 }}
             >
-              <Ionicons name="chevron-back" size={26} color="#111827" />
+              <Ionicons name="chevron-back" size={26} color={styles.ink.color} />
             </Pressable>
           ),
         }}
@@ -187,50 +190,53 @@ export default function RehearsalDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { padding: 20, gap: 8, backgroundColor: '#ffffff' },
-  center: { flex: 1 },
-  title: { fontSize: 20, fontWeight: '700', color: '#111827', textTransform: 'capitalize' },
-  meta: { fontSize: 13, color: '#6b7280' },
-  text: { fontSize: 15, color: '#374151' },
-  error: { color: '#b91c1c', padding: 20 },
-  section: { fontSize: 16, fontWeight: '600', marginTop: 16, color: '#111827' },
-  actions: { flexDirection: 'row', gap: 10, marginTop: 8 },
-  accept: {
-    flex: 1,
-    backgroundColor: '#16a34a',
-    borderRadius: 8,
-    padding: 14,
-    alignItems: 'center',
-  },
-  decline: {
-    flex: 1,
-    backgroundColor: '#6b7280',
-    borderRadius: 8,
-    padding: 14,
-    alignItems: 'center',
-  },
-  cancel: {
-    backgroundColor: '#b91c1c',
-    borderRadius: 8,
-    padding: 14,
-    alignItems: 'center',
-    marginTop: 24,
-  },
-  edit: {
-    backgroundColor: '#1d4ed8',
-    borderRadius: 8,
-    padding: 14,
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  buttonText: { color: '#ffffff', fontSize: 16, fontWeight: '600' },
-  participant: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 8,
-  },
-  personRow: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 },
-  name: { fontSize: 15, color: '#111827' },
-});
+function makeStyles(c: ThemeColors) {
+  return StyleSheet.create({
+    container: { padding: 20, gap: 8, backgroundColor: c.surface },
+    center: { flex: 1 },
+    title: { fontSize: 20, fontWeight: '700', color: c.textPrimary, textTransform: 'capitalize' },
+    meta: { fontSize: 13, color: c.textSecondary },
+    text: { fontSize: 15, color: c.textSecondary },
+    error: { color: c.danger, padding: 20 },
+    section: { fontSize: 16, fontWeight: '600', marginTop: 16, color: c.textPrimary },
+    actions: { flexDirection: 'row', gap: 10, marginTop: 8 },
+    accept: {
+      flex: 1,
+      backgroundColor: c.success,
+      borderRadius: 8,
+      padding: 14,
+      alignItems: 'center',
+    },
+    decline: {
+      flex: 1,
+      backgroundColor: c.neutral,
+      borderRadius: 8,
+      padding: 14,
+      alignItems: 'center',
+    },
+    cancel: {
+      backgroundColor: c.danger,
+      borderRadius: 8,
+      padding: 14,
+      alignItems: 'center',
+      marginTop: 24,
+    },
+    edit: {
+      backgroundColor: c.primary,
+      borderRadius: 8,
+      padding: 14,
+      alignItems: 'center',
+      marginTop: 8,
+    },
+    buttonText: { color: c.onPrimary, fontSize: 16, fontWeight: '600' },
+    participant: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingVertical: 8,
+    },
+    personRow: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 },
+    name: { fontSize: 15, color: c.textPrimary },
+    ink: { color: c.textPrimary },
+  });
+}

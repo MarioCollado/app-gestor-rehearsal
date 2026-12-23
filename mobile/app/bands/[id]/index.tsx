@@ -6,6 +6,8 @@ import QRCode from 'react-native-qrcode-svg';
 import { getMe } from '@/features/auth/authApi';
 import { MyBandInstruments } from '@/features/bands/MyBandInstruments';
 import { instrumentLabel } from '@/lib/instruments';
+import { useThemedStyles } from '@/components/ui/useThemedStyles';
+import type { ThemeColors } from '@/theme/tokens';
 
 import {
   ActivityIndicator,
@@ -56,6 +58,7 @@ const PRIORITY_OPTIONS: { value: 1 | 2 | 3; label: string }[] = [
 ];
 
 export default function BandDetailScreen() {
+  const styles = useThemedStyles(makeStyles);
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -305,7 +308,7 @@ export default function BandDetailScreen() {
             style={styles.addButton}
             onPress={() => setPickerOpen(true)}
           >
-            <Ionicons name="add" size={22} color="#ffffff" />
+            <Ionicons name="add" size={22} color={styles.onPrimaryInk.color} />
           </Pressable>
         ) : null}
       </View>
@@ -440,7 +443,7 @@ export default function BandDetailScreen() {
                   <Ionicons
                     name={checked ? 'checkmark-circle' : 'ellipse-outline'}
                     size={24}
-                    color={checked ? '#16A34A' : '#6b7280'}
+                    color={checked ? styles.checkOn.color : styles.checkOff.color}
                   />
                 </Pressable>
               );
@@ -542,75 +545,86 @@ export default function BandDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' },
-  sheet: {
-    backgroundColor: '#ffffff',
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
-    padding: 16,
-    gap: 4,
-  },
-  sheetTitle: { fontSize: 16, fontWeight: '600', color: '#111827', paddingVertical: 8 },
-  sheetAction: { minHeight: 48, justifyContent: 'center' },
-  sheetText: { fontSize: 16, color: '#111827' },
-  sheetDanger: { fontSize: 16, color: '#b91c1c' },
-  profileSummary: { alignItems: 'center', gap: 6, paddingVertical: 8 },
-  container: { flexGrow: 1, padding: 20, gap: 10, backgroundColor: '#ffffff' },
-  center: { flex: 1 },
-  title: { fontSize: 22, fontWeight: '700', color: '#111827' },
-  meta: { fontSize: 13, color: '#6b7280' },
-  section: { gap: 8, marginTop: 8 },
-  sectionTitle: { fontSize: 16, fontWeight: '600', marginTop: 16, color: '#111827' },
-  membersHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  addButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#111827',
-  },
-  qrBox: { alignSelf: 'center', padding: 12, borderRadius: 12, backgroundColor: '#ffffff' },
-  pickerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
-  buttonDisabled: { opacity: 0.5 },
-  participant: { paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#e5e7eb' },
-  error: { color: '#b91c1c', fontSize: 13 },
-  button: { backgroundColor: '#111827', borderRadius: 8, padding: 14, alignItems: 'center' },
-  buttonText: { color: '#ffffff', fontSize: 16, fontWeight: '600' },
-  secondaryButton: {
-    borderWidth: 1,
-    borderColor: '#111827',
-    borderRadius: 8,
-    padding: 10,
-    alignItems: 'center',
-  },
-  secondaryButtonText: { color: '#111827', fontWeight: '600' },
-  dangerButton: {
-    backgroundColor: '#b91c1c',
-    borderRadius: 8,
-    padding: 14,
-    alignItems: 'center',
-    marginTop: 12,
-  },
-  inviteBox: { borderWidth: 1, borderColor: '#d1d5db', borderRadius: 8, padding: 12, gap: 6 },
-  inviteCode: { fontSize: 22, fontWeight: '700', letterSpacing: 2, color: '#111827' },
-  member: { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#e5e7eb' },
-  memberName: { fontSize: 16, color: '#111827' },
-  memberRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  memberText: { flex: 1, gap: 2 },
-  myInstruments: { gap: 8 },
-  priorityRow: { flexDirection: 'row', gap: 8 },
-  priorityChip: {
-    minHeight: 44,
-    paddingHorizontal: 14,
-    justifyContent: 'center',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    backgroundColor: '#FFFFFF',
-  },
-  priorityChipActive: { backgroundColor: '#111827', borderColor: '#111827' },
-  priorityText: { fontSize: 14, fontWeight: '600', color: '#111827' },
-  priorityTextActive: { color: '#FFFFFF' },
-});
+function makeStyles(c: ThemeColors) {
+  return StyleSheet.create({
+    overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' },
+    sheet: {
+      backgroundColor: c.surface,
+      borderTopLeftRadius: 16,
+      borderTopRightRadius: 16,
+      padding: 16,
+      gap: 4,
+    },
+    sheetTitle: { fontSize: 16, fontWeight: '600', color: c.textPrimary, paddingVertical: 8 },
+    sheetAction: { minHeight: 48, justifyContent: 'center' },
+    sheetText: { fontSize: 16, color: c.textPrimary },
+    sheetDanger: { fontSize: 16, color: c.danger },
+    profileSummary: { alignItems: 'center', gap: 6, paddingVertical: 8 },
+    container: { flexGrow: 1, padding: 20, gap: 10, backgroundColor: c.surface },
+    center: { flex: 1 },
+    title: { fontSize: 22, fontWeight: '700', color: c.textPrimary },
+    meta: { fontSize: 13, color: c.textSecondary },
+    section: { gap: 8, marginTop: 8 },
+    sectionTitle: { fontSize: 16, fontWeight: '600', marginTop: 16, color: c.textPrimary },
+    membersHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    addButton: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: c.primary,
+    },
+    qrBox: { alignSelf: 'center', padding: 12, borderRadius: 12, backgroundColor: c.surface },
+    pickerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
+    buttonDisabled: { opacity: 0.5 },
+    participant: { paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: c.border },
+    error: { color: c.danger, fontSize: 13 },
+    button: { backgroundColor: c.primary, borderRadius: 8, padding: 14, alignItems: 'center' },
+    buttonText: { color: c.onPrimary, fontSize: 16, fontWeight: '600' },
+    secondaryButton: {
+      borderWidth: 1,
+      borderColor: c.primary,
+      borderRadius: 8,
+      padding: 10,
+      alignItems: 'center',
+    },
+    secondaryButtonText: { color: c.textPrimary, fontWeight: '600' },
+    dangerButton: {
+      backgroundColor: c.danger,
+      borderRadius: 8,
+      padding: 14,
+      alignItems: 'center',
+      marginTop: 12,
+    },
+    inviteBox: {
+      borderWidth: 1,
+      borderColor: c.borderStrong,
+      borderRadius: 8,
+      padding: 12,
+      gap: 6,
+    },
+    inviteCode: { fontSize: 22, fontWeight: '700', letterSpacing: 2, color: c.textPrimary },
+    member: { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: c.border },
+    memberName: { fontSize: 16, color: c.textPrimary },
+    memberRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    memberText: { flex: 1, gap: 2 },
+    myInstruments: { gap: 8 },
+    priorityRow: { flexDirection: 'row', gap: 8 },
+    priorityChip: {
+      minHeight: 44,
+      paddingHorizontal: 14,
+      justifyContent: 'center',
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: c.border,
+      backgroundColor: c.surface,
+    },
+    priorityChipActive: { backgroundColor: c.primary, borderColor: c.primary },
+    priorityText: { fontSize: 14, fontWeight: '600', color: c.textPrimary },
+    priorityTextActive: { color: c.onPrimary },
+    checkOn: { color: c.success },
+    checkOff: { color: c.textSecondary },
+    onPrimaryInk: { color: c.onPrimary },
+  });
+}
