@@ -28,4 +28,8 @@ public final class MatchDtos {
 
     public record FullGroupMatchDto(boolean available, List<SpanDto> spans) {
     }
+
+    /** Estado propio de un día: UNDECLARED (sin declarar), BUSY (sin hueco libre), PARTIAL (hueco parcial) o FREE. */
+    public record PersonalDayDto(LocalDate date, String state, List<SpanDto> spans) {
+    }
 }

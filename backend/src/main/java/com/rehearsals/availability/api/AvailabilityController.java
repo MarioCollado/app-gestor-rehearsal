@@ -1,7 +1,9 @@
 package com.rehearsals.availability.api;
 
 import com.rehearsals.auth.security.AuthenticatedUser;
+import com.rehearsals.availability.api.MatchDtos.PersonalDayDto;
 import com.rehearsals.availability.service.AvailabilityService;
+import com.rehearsals.availability.service.MatchService;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
 import java.util.List;
@@ -23,9 +25,19 @@ import org.springframework.web.bind.annotation.RestController;
 public class AvailabilityController {
 
     private final AvailabilityService availabilityService;
+    private final MatchService matchService;
 
-    public AvailabilityController(AvailabilityService availabilityService) {
+    public AvailabilityController(AvailabilityService availabilityService, MatchService matchService) {
         this.availabilityService = availabilityService;
+        this.matchService = matchService;
+    }
+
+    @GetMapping("/days")
+    public List<PersonalDayDto> days(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return matchService.personalDays(user.userId(), from, to);
     }
 
     @GetMapping("/rules")

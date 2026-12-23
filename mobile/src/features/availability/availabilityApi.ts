@@ -30,3 +30,18 @@ export async function putRule(
   });
   return data;
 }
+
+export type PersonalDayState = 'FREE' | 'PARTIAL' | 'BUSY' | 'UNDECLARED';
+
+export interface PersonalDay {
+  date: string;
+  state: PersonalDayState;
+  spans: { start: string; end: string }[];
+}
+
+export async function listPersonalDays(from: string, to: string): Promise<PersonalDay[]> {
+  const { data } = await apiClient.get<PersonalDay[]>('/availability/days', {
+    params: { from, to },
+  });
+  return data;
+}

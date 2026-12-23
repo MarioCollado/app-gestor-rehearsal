@@ -3,6 +3,7 @@ package com.rehearsals.availability.service;
 import com.rehearsals.availability.api.MatchDtos.DeclarationDto;
 import com.rehearsals.availability.api.MatchDtos.FullGroupMatchDto;
 import com.rehearsals.availability.api.MatchDtos.MatchDayResponse;
+import com.rehearsals.availability.api.MatchDtos.PersonalDayDto;
 import com.rehearsals.availability.api.MatchDtos.MissingMemberDto;
 import com.rehearsals.availability.api.MatchDtos.SpanDto;
 import com.rehearsals.availability.domain.AvailabilityCore;
@@ -240,6 +241,52 @@ public class MatchService {
             }
         }
         return result;
+    }
+
+    /** Estado de cada día para la propia persona: declarado menos lo ya agendado en cualquiera de sus grupos. */
+    @Transactional(readOnly = true)
+    public List<PersonalDayDto> personalDays(UUID userId, LocalDate from, LocalDate to) {
+        if (to.isBefore(from) || Duration.between(from.atStartOfDay(), to.atStartOfDay()).toDays() >= MAX_RANGE_DAYS) {
+            throw new ApiProblemException(HttpStatus.BAD_REQUEST, "invalid-range", "Invalid date range",
+                    "INVALID_RANGE", "The range must be ordered and at most 90 days long.");
+        }
+        UserProfileResponse profile = userService.getProfiles(List.of(userId)).get(userId);
+        ZoneId zone = profile == null ? ZoneId.of("UTC") : ZoneId.of(profile.timezone());
+        String name = profile == null ? "Usuario" : profile.displayName();
+
+        LocalDate windowFrom = from.minusDays(1);
+        LocalDate windowTo = to.plusDays(1);
+        Map<Integer, AvailabilityRule> userRules = ruleRepository.findByUserIdIn(List.of(userId)).stream()
+                .collect(Collectors.toMap(AvailabilityRule::getDayOfWeek, Function.identity()));
+        Map<LocalDate, AvailabilityOverride> userOverrides = overrideRepository
+                .findByUserIdInAndDateBetween(List.of(userId), windowFrom, windowTo).stream()
+                .collect(Collectors.toMap(AvailabilityOverride::getDate, Function.identity()));
+        Instant busyFrom = windowFrom.atStartOfDay(zone).toInstant();
+        Instant busyTo = windowTo.plusDays(1).atStartOfDay(zone).toInstant();
+        List<Span> busy = busySpans(userId, busyFrom, busyTo);
+
+        List<PersonalDayDto> days = new ArrayList<>();
+        for (LocalDate day = from; !day.isAfter(to); day = day.plusDays(1)) {
+            MemberAvailability raw = availabilityOf(userId, name, zone, day, day, userRules, userOverrides);
+            List<Span> free = subtract(raw.spans(), busy);
+            String state;
+            if (!raw.declared()) {
+                state = "UNDECLARED";
+            } else if (free.isEmpty()) {
+                state = "BUSY";
+            } else if (totalMinutes(free) < totalMinutes(raw.spans())) {
+                state = "PARTIAL";
+            } else {
+                state = "FREE";
+            }
+            List<SpanDto> spans = free.stream().map(span -> new SpanDto(span.start(), span.end())).toList();
+            days.add(new PersonalDayDto(day, state, spans));
+        }
+        return days;
+    }
+
+    private static long totalMinutes(List<Span> spans) {
+        return spans.stream().mapToLong(span -> Duration.between(span.start(), span.end()).toMinutes()).sum();
     }
 
     private record MemberAvailability(UUID userId, String displayName, boolean declared, List<Span> spans) {

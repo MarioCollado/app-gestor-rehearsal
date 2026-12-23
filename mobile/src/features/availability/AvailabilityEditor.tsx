@@ -7,12 +7,14 @@ import { ErrorState, LoadingState } from '@/components/ui/StateView';
 import { TimeField } from '@/components/ui/PickerFields';
 import { useThemedStyles } from '@/components/ui/useThemedStyles';
 import {
+  listPersonalDays,
   listRules,
   putRule,
   type AvailabilityMode,
   type DayRule,
+  type PersonalDayState,
 } from '@/features/availability/availabilityApi';
-import { hhmmToMinutes, minutesToHhmm } from '@/lib/dates';
+import { hhmmToMinutes, minutesToHhmm, toIsoDate } from '@/lib/dates';
 import { fontSize, hitSize, radius, space, type ThemeColors } from '@/theme/tokens';
 
 const DAYS = [
@@ -35,6 +37,66 @@ type Slot = { id: number; start: string; end: string };
 let slotId = 1;
 const slotFrom = (start: string, end: string): Slot => ({ id: slotId++, start, end });
 
+const STATE_COLOR: Record<PersonalDayState, string> = {
+  FREE: '#16A34A',
+  PARTIAL: '#EAB308',
+  BUSY: '#DC2626',
+  UNDECLARED: '#9CA3AF',
+};
+
+const STATE_LABEL: Record<PersonalDayState, string> = {
+  FREE: 'Libre',
+  PARTIAL: 'Parcial',
+  BUSY: 'Ocupado o no puedo',
+  UNDECLARED: 'Sin declarar',
+};
+
+const WEEKDAY_INITIAL = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
+
+/** Próximos 14 días según cómo quedan tras declarar disponibilidad y agendar ensayos. */
+function DayStrip() {
+  const styles = useThemedStyles(makeStyles);
+  const [range] = useState(() => {
+    const start = new Date();
+    const end = new Date(start);
+    end.setDate(end.getDate() + 13);
+    return { from: toIsoDate(start), to: toIsoDate(end) };
+  });
+  const days = useQuery({
+    queryKey: ['availability', 'days', range.from, range.to],
+    queryFn: () => listPersonalDays(range.from, range.to),
+  });
+
+  return (
+    <View style={styles.strip}>
+      <View style={styles.stripRow}>
+        {days.data?.map((day) => {
+          const date = new Date(`${day.date}T12:00:00`);
+          return (
+            <View
+              key={day.date}
+              accessibilityLabel={`${date.getDate()}: ${STATE_LABEL[day.state]}`}
+              style={[styles.cell, { backgroundColor: STATE_COLOR[day.state] }]}
+            >
+              <Text style={styles.cellWeekday}>{WEEKDAY_INITIAL[date.getDay()]}</Text>
+              <Text style={styles.cellDay}>{date.getDate()}</Text>
+            </View>
+          );
+        })}
+      </View>
+      {days.isError ? <Text style={styles.error}>{getApiErrorMessage(days.error)}</Text> : null}
+      <View style={styles.legend}>
+        {(Object.keys(STATE_COLOR) as PersonalDayState[]).map((state) => (
+          <View key={state} style={styles.legendItem}>
+            <View style={[styles.legendDot, { backgroundColor: STATE_COLOR[state] }]} />
+            <Text style={styles.hint}>{STATE_LABEL[state]}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 /** Disponibilidad semanal. Se muestra dentro de Mi perfil; no tiene scroll propio. */
 export function AvailabilityEditor() {
   const styles = useThemedStyles(makeStyles);
@@ -47,6 +109,7 @@ export function AvailabilityEditor() {
 
   return (
     <View style={styles.list}>
+      <DayStrip />
       <Text style={styles.hint}>Los días sin declarar no cuentan como libres.</Text>
       {rules.isError ? <ErrorState message={getApiErrorMessage(rules.error)} /> : null}
       {DAYS.map((day) => {
@@ -212,6 +275,21 @@ function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
     list: { gap: space.md },
     hint: { color: c.textSecondary, fontSize: fontSize.caption },
+    strip: { gap: space.sm },
+    stripRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+    cell: {
+      width: '13%',
+      minWidth: 38,
+      flexGrow: 1,
+      alignItems: 'center',
+      paddingVertical: space.xs,
+      borderRadius: radius.control,
+    },
+    cellWeekday: { color: '#FFFFFF', fontSize: fontSize.caption, fontWeight: '600' },
+    cellDay: { color: '#FFFFFF', fontSize: fontSize.bodySmall, fontWeight: '700' },
+    legend: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
+    legendItem: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+    legendDot: { width: 10, height: 10, borderRadius: 5 },
     error: { color: c.danger, fontSize: fontSize.caption },
     card: {
       borderWidth: 1,
