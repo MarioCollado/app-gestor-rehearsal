@@ -297,12 +297,17 @@ function makeStyles(c: ThemeColors) {
       borderRadius: radius.card,
       backgroundColor: 'rgba(22, 163, 74, 0.14)',
       borderWidth: 1,
-      borderColor: 'rgba(22, 163, 74, 0.5)',
-      shadowColor: '#000',
-      shadowOpacity: 0.12,
-      shadowRadius: 6,
-      shadowOffset: { width: 0, height: 2 },
-      elevation: 3,
+      borderColor: 'rgba(22, 163, 74, 0.7)',
+      ...Platform.select({
+        ios: {
+          shadowColor: '#15803D',
+          shadowOpacity: 0.18,
+          shadowRadius: 6,
+          shadowOffset: { width: 0, height: 2 },
+        },
+        android: { elevation: 0 },
+        default: {},
+      }),
     },
     suggestionPressed: { opacity: 0.8, transform: [{ scale: 0.97 }] },
     suggestionWeekday: {
