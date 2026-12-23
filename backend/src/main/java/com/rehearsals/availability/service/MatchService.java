@@ -1,5 +1,6 @@
 package com.rehearsals.availability.service;
 
+import com.rehearsals.availability.api.MatchDtos.ConflictDto;
 import com.rehearsals.availability.api.MatchDtos.DeclarationDto;
 import com.rehearsals.availability.api.MatchDtos.FullGroupMatchDto;
 import com.rehearsals.availability.api.MatchDtos.MatchDayResponse;
@@ -16,7 +17,9 @@ import com.rehearsals.availability.domain.AvailabilityRule;
 import com.rehearsals.availability.repository.AvailabilityOverrideRepository;
 import com.rehearsals.availability.repository.AvailabilityRuleRepository;
 import com.rehearsals.bands.api.BandResponse;
+import com.rehearsals.bands.domain.Band;
 import com.rehearsals.bands.domain.BandMember;
+import com.rehearsals.bands.repository.BandRepository;
 import com.rehearsals.bands.domain.MembershipStatus;
 import com.rehearsals.bands.repository.BandMemberRepository;
 import com.rehearsals.bands.service.BandService;
@@ -52,6 +55,7 @@ public class MatchService {
     private final AvailabilityRuleRepository ruleRepository;
     private final AvailabilityOverrideRepository overrideRepository;
     private final RehearsalResponseRepository rehearsalResponses;
+    private final BandRepository bandRepository;
 
     public MatchService(
             BandService bandService,
@@ -59,8 +63,10 @@ public class MatchService {
             UserService userService,
             AvailabilityRuleRepository ruleRepository,
             AvailabilityOverrideRepository overrideRepository,
-            RehearsalResponseRepository rehearsalResponses) {
+            RehearsalResponseRepository rehearsalResponses,
+            BandRepository bandRepository) {
         this.rehearsalResponses = rehearsalResponses;
+        this.bandRepository = bandRepository;
         this.bandService = bandService;
         this.memberRepository = memberRepository;
         this.userService = userService;
@@ -105,6 +111,7 @@ public class MatchService {
         Instant busyTo = windowTo.plusDays(1).atStartOfDay(groupZone).toInstant();
 
         List<MemberAvailability> memberData = new ArrayList<>();
+        List<YieldedBusy> yielded = new ArrayList<>();
         for (BandMember member : members) {
             UUID userId = member.getUserId();
             UserProfileResponse profile = profiles.get(userId);
@@ -115,6 +122,9 @@ public class MatchService {
             List<Span> free = subtract(
                     raw.spans(), busySpans(userId, bandId, member.getPriority(), busyFrom, busyTo));
             memberData.add(new MemberAvailability(userId, name, raw.declared(), free));
+            if (raw.declared()) {
+                yieldedBusy(userId, name, bandId, member.getPriority(), busyFrom, busyTo).forEach(yielded::add);
+            }
         }
 
         boolean complete = memberData.stream().allMatch(MemberAvailability::declared);
@@ -147,10 +157,21 @@ public class MatchService {
                 .map(data -> new MissingMemberDto(data.userId(), data.displayName()))
                 .toList();
 
+        Map<UUID, String> bandNames = yielded.isEmpty() ? Map.of() : bandRepository
+                .findAllByIdInAndDeletedAtIsNull(yielded.stream().map(YieldedBusy::bandId).collect(Collectors.toSet()))
+                .stream()
+                .collect(Collectors.toMap(Band::getId, Band::getName));
+
         List<MatchDayResponse> days = new ArrayList<>();
         for (LocalDate day = from; !day.isAfter(to); day = day.plusDays(1)) {
             Instant dayStart = day.atStartOfDay(groupZone).toInstant();
             Instant dayEnd = day.plusDays(1).atStartOfDay(groupZone).toInstant();
+            List<ConflictDto> dayConflicts = yielded.stream()
+                    .filter(item -> !item.span().start().isBefore(dayStart) && item.span().start().isBefore(dayEnd))
+                    .map(item -> new ConflictDto(item.userId(), item.displayName(),
+                            bandNames.getOrDefault(item.bandId(), "Otro grupo"),
+                            item.span().start(), item.span().end()))
+                    .toList();
             // Cada franja se asigna al día de la zona del grupo en el que empieza.
             List<SpanDto> daySpans = usable.stream()
                     .filter(span -> !span.start().isBefore(dayStart) && span.start().isBefore(dayEnd))
@@ -160,7 +181,8 @@ public class MatchService {
                     day,
                     new DeclarationDto(complete, missing),
                     daySpans,
-                    new FullGroupMatchDto(complete && !daySpans.isEmpty(), complete ? daySpans : List.of())));
+                    new FullGroupMatchDto(complete && !daySpans.isEmpty(), complete ? daySpans : List.of()),
+                    dayConflicts));
         }
         return days;
     }
@@ -300,6 +322,27 @@ public class MatchService {
 
     private static long totalMinutes(List<Span> spans) {
         return spans.stream().mapToLong(span -> Duration.between(span.start(), span.end()).toMinutes()).sum();
+    }
+
+    /** Ensayos de otros grupos menos prioritarios que el agendado: se ceden y se muestran como aviso. */
+    private List<YieldedBusy> yieldedBusy(UUID userId, String displayName, UUID bandId, int priority,
+            Instant from, Instant to) {
+        Map<UUID, Integer> priorityByBand = memberRepository
+                .findByUserIdAndStatus(userId, MembershipStatus.ACTIVE).stream()
+                .collect(Collectors.toMap(BandMember::getBandId, BandMember::getPriority, (a, b) -> a));
+        return rehearsalResponses.findActiveForUserBetween(userId, RehearsalStatus.CANCELLED, from, to).stream()
+                .filter(response -> response.getStatus() != ParticipantResponse.DECLINED)
+                .filter(response -> {
+                    UUID otherBand = response.getRehearsal().getBandId();
+                    return !otherBand.equals(bandId) && priorityByBand.getOrDefault(otherBand, 2) > priority;
+                })
+                .map(response -> new YieldedBusy(userId, displayName,
+                        response.getRehearsal().getBandId(),
+                        new Span(response.getRehearsal().getStartsAt(), response.getRehearsal().getEndsAt())))
+                .toList();
+    }
+
+    private record YieldedBusy(UUID userId, String displayName, UUID bandId, Span span) {
     }
 
     private record MemberAvailability(UUID userId, String displayName, boolean declared, List<Span> spans) {

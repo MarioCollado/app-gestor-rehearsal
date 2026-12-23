@@ -15,6 +15,14 @@ export interface MatchDay {
   declaration: { complete: boolean; missing: MissingMember[] };
   declaredOverlap: SpanDto[];
   fullGroupMatch: { available: boolean; spans: SpanDto[] };
+  /** Ensayos de otros grupos menos prioritarios que alguien cede al agendar este grupo. */
+  conflicts: {
+    userId: string;
+    displayName: string;
+    bandName: string;
+    start: string;
+    end: string;
+  }[];
 }
 
 export async function getMatches(bandId: string, from: string, to: string): Promise<MatchDay[]> {

@@ -112,12 +112,20 @@ export default function ProposeRehearsalScreen() {
   const suggestionItems = (suggestions.data ?? [])
     .flatMap((day) =>
       day.declaredOverlap.flatMap((span) =>
-        suggestionBlocks(span.start, span.end).map((block) => ({
-          key: `${day.date}-${block.start}`,
-          span: block,
-          // Primero los días en los que todos han declarado su disponibilidad.
-          complete: day.declaration.complete,
-        })),
+        suggestionBlocks(span.start, span.end).map((block) => {
+          const from = new Date(block.start).getTime();
+          const to = new Date(block.end).getTime();
+          const clashes = day.conflicts.filter(
+            (c) => new Date(c.start).getTime() < to && new Date(c.end).getTime() > from,
+          );
+          return {
+            key: `${day.date}-${block.start}`,
+            span: block,
+            // Primero los días en los que todos han declarado su disponibilidad.
+            complete: day.declaration.complete,
+            clashBands: [...new Set(clashes.map((c) => c.bandName))],
+          };
+        }),
       ),
     )
     .sort((a, b) => Number(b.complete) - Number(a.complete))
@@ -251,6 +259,11 @@ export default function ProposeRehearsalScreen() {
               <Text style={styles.suggestionTime}>
                 {formatTime(item.span.start)}–{formatTime(item.span.end)}
               </Text>
+              {item.clashBands.length > 0 ? (
+                <Text style={styles.suggestionClash} numberOfLines={2}>
+                  Choca con {item.clashBands.join(', ')}
+                </Text>
+              ) : null}
             </Pressable>
           ))}
         </View>
@@ -360,6 +373,12 @@ function makeStyles(c: ThemeColors) {
       fontSize: fontSize.caption,
       color: c.textSecondary,
       textTransform: 'lowercase',
+    },
+    suggestionClash: {
+      fontSize: fontSize.meta,
+      fontWeight: '600',
+      color: '#B45309',
+      textAlign: 'center',
     },
     suggestionTime: {
       fontSize: fontSize.meta,

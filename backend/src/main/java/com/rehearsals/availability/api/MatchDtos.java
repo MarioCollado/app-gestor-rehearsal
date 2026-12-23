@@ -14,7 +14,12 @@ public final class MatchDtos {
             LocalDate date,
             DeclarationDto declaration,
             List<SpanDto> declaredOverlap,
-            FullGroupMatchDto fullGroupMatch) {
+            FullGroupMatchDto fullGroupMatch,
+            List<ConflictDto> conflicts) {
+    }
+
+    /** Ensayo de otro grupo menos prioritario que la persona cede al agendar este grupo. */
+    public record ConflictDto(UUID userId, String displayName, String bandName, Instant start, Instant end) {
     }
 
     public record DeclarationDto(boolean complete, List<MissingMemberDto> missing) {
