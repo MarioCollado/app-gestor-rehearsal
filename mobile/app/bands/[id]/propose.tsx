@@ -38,6 +38,22 @@ function toInstants(day: Date, startMinute: number, endMinute: number) {
   return { startsAt: at(startMinute), endsAt: at(endMinute) };
 }
 
+const WEEKDAY_SHORT = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+const MONTH_SHORT = [
+  'ene',
+  'feb',
+  'mar',
+  'abr',
+  'may',
+  'jun',
+  'jul',
+  'ago',
+  'sep',
+  'oct',
+  'nov',
+  'dic',
+];
+
 export default function ProposeRehearsalScreen() {
   const styles = useThemedStyles(makeStyles);
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -184,12 +200,18 @@ export default function ProposeRehearsalScreen() {
               key={item.key}
               accessibilityRole="button"
               accessibilityLabel={`Usar ${formatWeekdayDate(item.span.start)} de ${formatTime(item.span.start)} a ${formatTime(item.span.end)}`}
-              style={styles.suggestion}
+              style={({ pressed }) => [styles.suggestion, pressed && styles.suggestionPressed]}
               onPress={() => pickSuggestion(item.span.start, item.span.end)}
             >
-              <Text style={styles.suggestionText}>
-                {formatWeekdayDate(item.span.start)} · {formatTime(item.span.start)}–
-                {formatTime(item.span.end)}
+              <Text style={styles.suggestionWeekday}>
+                {WEEKDAY_SHORT[new Date(item.span.start).getDay()]}
+              </Text>
+              <Text style={styles.suggestionDay}>{new Date(item.span.start).getDate()}</Text>
+              <Text style={styles.suggestionMonth}>
+                {MONTH_SHORT[new Date(item.span.start).getMonth()]}
+              </Text>
+              <Text style={styles.suggestionTime}>
+                {formatTime(item.span.start)}–{formatTime(item.span.end)}
               </Text>
             </Pressable>
           ))}
@@ -266,16 +288,31 @@ function makeStyles(c: ThemeColors) {
     hint: { fontSize: fontSize.caption, color: c.textSecondary },
     suggestions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.sm },
     suggestion: {
+      width: 84,
       minHeight: hitSize,
-      justifyContent: 'center',
-      paddingVertical: space.xs,
-      paddingHorizontal: space.md,
-      borderRadius: 999,
-      backgroundColor: c.surfaceSecondary,
+      alignItems: 'center',
+      paddingVertical: space.sm,
+      paddingHorizontal: space.xs,
+      gap: 2,
+      borderRadius: radius.card,
+      backgroundColor: c.surface,
       borderWidth: 1,
       borderColor: c.border,
     },
-    suggestionText: { fontSize: fontSize.caption, fontWeight: '600', color: c.textPrimary },
+    suggestionPressed: { borderColor: c.textPrimary },
+    suggestionWeekday: {
+      fontSize: fontSize.caption,
+      fontWeight: '600',
+      color: c.textSecondary,
+      textTransform: 'uppercase',
+    },
+    suggestionDay: { fontSize: fontSize.title, fontWeight: '700', color: c.textPrimary },
+    suggestionMonth: {
+      fontSize: fontSize.caption,
+      color: c.textSecondary,
+      textTransform: 'lowercase',
+    },
+    suggestionTime: { fontSize: fontSize.meta, color: c.textPrimary, marginTop: space.xs },
     container: { padding: space.lg, gap: space.md, backgroundColor: c.background, flexGrow: 1 },
     label: { fontSize: fontSize.caption, color: c.textSecondary, marginBottom: space.xs },
     dateButton: {
