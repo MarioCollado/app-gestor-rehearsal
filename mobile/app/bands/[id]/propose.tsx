@@ -23,6 +23,33 @@ import { fontSize, hitSize, radius, space, type ThemeColors } from '@/theme/toke
 type Slot = { id: number; start: string; end: string };
 
 let nextSlotId = 1;
+/** Duración máxima de un ensayo propuesto. */
+const MAX_REHEARSAL_MINUTES = 240;
+/** Horario laborable en el que se sugieren ensayos (hora local). */
+const WORKDAY_START_MINUTES = 9 * 60;
+const WORKDAY_END_MINUTES = 22 * 60;
+const MIN_SUGGESTION_MINUTES = 60;
+
+/** Trocea un hueco libre en bloques de hasta 4 h dentro del horario laborable. */
+function suggestionBlocks(startIso: string, endIso: string): { start: string; end: string }[] {
+  const start = new Date(startIso);
+  const dayStart = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+  const workStart = dayStart.getTime() + WORKDAY_START_MINUTES * 60_000;
+  const workEnd = dayStart.getTime() + WORKDAY_END_MINUTES * 60_000;
+  let cursor = Math.max(new Date(startIso).getTime(), workStart);
+  const limit = Math.min(new Date(endIso).getTime(), workEnd);
+  const blocks: { start: string; end: string }[] = [];
+  while (limit - cursor >= MIN_SUGGESTION_MINUTES * 60_000) {
+    const blockEnd = Math.min(cursor + MAX_REHEARSAL_MINUTES * 60_000, limit);
+    blocks.push({
+      start: new Date(cursor).toISOString(),
+      end: new Date(blockEnd).toISOString(),
+    });
+    cursor = blockEnd;
+  }
+  return blocks;
+}
+
 const newSlot = (): Slot => ({ id: nextSlotId++, start: '', end: '' });
 
 /** Convierte la fecha elegida y un intervalo en minutos a instantes ISO en la zona del dispositivo. */
@@ -84,7 +111,12 @@ export default function ProposeRehearsalScreen() {
   });
   const suggestionItems = (suggestions.data ?? [])
     .flatMap((day) =>
-      day.declaredOverlap.map((span) => ({ key: `${day.date}-${span.start}`, span })),
+      day.declaredOverlap.flatMap((span) =>
+        suggestionBlocks(span.start, span.end).map((block) => ({
+          key: `${day.date}-${block.start}`,
+          span: block,
+        })),
+      ),
     )
     .slice(0, 8);
   const someoneMissing = (suggestions.data ?? []).some((day) => !day.declaration.complete);
@@ -116,6 +148,9 @@ export default function ProposeRehearsalScreen() {
         throw new Error(
           'Revisa las horas: usa intervalos de 15 minutos y que el fin sea posterior al inicio.',
         );
+      }
+      if (intervals.some((i) => (i.end as number) - (i.start as number) > MAX_REHEARSAL_MINUTES)) {
+        throw new Error('Un ensayo dura como máximo 4 horas. Divídelo en varias franjas.');
       }
       const sorted = [...intervals].sort((a, b) => (a.start as number) - (b.start as number));
       for (let i = 1; i < sorted.length; i++) {
