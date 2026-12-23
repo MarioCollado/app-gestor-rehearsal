@@ -6,17 +6,18 @@ export type ThemeMode = 'light' | 'dark';
 
 export const palette = {
   light: {
-    background: '#F4F5F6',
+    background: '#F4F5F7',
     surface: '#FFFFFF',
-    surfaceSecondary: '#ECEEF0',
-    glassSurface: 'rgba(255,255,255,0.72)',
-    border: '#E3E5E8',
-    borderStrong: '#D5D8DC',
-    textPrimary: '#17191C',
-    textSecondary: '#5F636A',
-    textDisabled: '#8A8F96',
-    primary: '#17191C',
+    surfaceSecondary: '#EEF0F3',
+    glassSurface: 'rgba(255,255,255,0.8)',
+    border: 'rgba(15,23,42,0.08)',
+    borderStrong: 'rgba(15,23,42,0.16)',
+    textPrimary: '#111418',
+    textSecondary: '#5B6470',
+    textDisabled: '#9AA1AB',
+    primary: '#0284C7',
     onPrimary: '#FFFFFF',
+    accent: '#0284C7',
     success: '#15803D',
     successSurface: '#DCFCE7',
     warning: '#B45309',
@@ -25,40 +26,57 @@ export const palette = {
     confirmedSurface: '#EDE9FE',
     danger: '#B91C1C',
     dangerSurface: '#FEE2E2',
-    neutral: '#5F636A',
-    neutralSurface: '#ECEEF0',
+    neutral: '#5B6470',
+    neutralSurface: '#EEF0F3',
+    shadow: '#0F172A',
+    glow: 'rgba(15,23,42,0.08)',
   },
   dark: {
-    background: '#101214',
-    surface: '#1A1D20',
-    surfaceSecondary: '#202428',
-    glassSurface: 'rgba(36,40,43,0.80)',
-    border: '#34383D',
-    borderStrong: '#454A50',
-    textPrimary: '#F2F3F4',
-    textSecondary: '#A0A5AB',
-    textDisabled: '#7C838A',
-    primary: '#F2F3F4',
-    onPrimary: '#17191C',
-    success: '#4ADE80',
-    successSurface: '#14532D',
+    background: '#0B0D10',
+    surface: '#16191E',
+    surfaceSecondary: '#1D2127',
+    glassSurface: 'rgba(22,25,30,0.8)',
+    border: 'rgba(255,255,255,0.08)',
+    borderStrong: 'rgba(255,255,255,0.16)',
+    textPrimary: '#F2F4F7',
+    textSecondary: '#9AA3AE',
+    textDisabled: '#5C6370',
+    primary: '#38BDF8',
+    onPrimary: '#0B0D10',
+    accent: '#38BDF8',
+    success: '#34D399',
+    successSurface: 'rgba(52,211,153,0.14)',
     warning: '#FBBF24',
-    warningSurface: '#451A03',
-    confirmed: '#C4B5FD',
-    confirmedSurface: '#2E1065',
+    warningSurface: 'rgba(251,191,36,0.14)',
+    confirmed: '#A78BFA',
+    confirmedSurface: 'rgba(167,139,250,0.14)',
     danger: '#F87171',
-    dangerSurface: '#450A0A',
-    neutral: '#A0A5AB',
-    neutralSurface: '#202428',
+    dangerSurface: 'rgba(248,113,113,0.14)',
+    neutral: '#9AA3AE',
+    neutralSurface: 'rgba(107,114,128,0.18)',
+    shadow: '#000000',
+    glow: 'rgba(56,189,248,0.35)',
   },
 } as const;
+
+/** Colores de grupo: tonos que no se confunden con los de disponibilidad. */
+export const groupColors = ['#A78BFA', '#60A5FA', '#F472B6', '#FB923C', '#2DD4BF'] as const;
+
+/** Color estable para un grupo a partir de su id (provisional hasta decidir si es compartido). */
+export function groupColorFor(id: string): string {
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) {
+    hash = (hash * 31 + id.charCodeAt(i)) | 0;
+  }
+  return groupColors[Math.abs(hash) % groupColors.length];
+}
 
 export type ThemeColors = { [K in keyof (typeof palette)['light']]: string };
 
 /** Escala de 4 px. Úsala en lugar de números sueltos. */
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, section: 32 } as const;
 
-export const radius = { control: 8, card: 12, panel: 16 } as const;
+export const radius = { control: 12, card: 20, panel: 16 } as const;
 
 export const fontSize = {
   display: 24,
