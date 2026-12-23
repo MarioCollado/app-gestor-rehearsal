@@ -17,6 +17,16 @@ Diseño de referencia: [DOC.txt](../DOC.txt) (**Diseño definitivo v3**). Reglas
 | Notificaciones de ensayos (lectura y marcar como leída) | Hecho (V6) | Hecho (pantalla "Notificaciones", contador en inicio) | Pendiente en móvil |
 | Cambio de zona horaria con confirmación (diseño 3.4) | Hecho (impacto real: reglas y excepciones en modo INTERVALS) | Hecho (pantalla "Mi perfil") | Pendiente en móvil |
 | Perfil: foto, fecha de nacimiento (edad) y género (V7) | Hecho (foto en BD, JPEG/PNG de hasta 2 MB) | Hecho (foto con expo-image-picker, edad, género) | Pendiente en móvil |
+| Amigos con aceptación (solicitud PENDING → ACCEPTED; solicitud recíproca acepta sola) | Hecho (V9, V10; solo se pide a quien comparte grupo activo) | Hecho (pantalla "Amigos", ver perfil de miembro) | Pendiente en móvil |
+| Invitar amigos al crear grupo y añadirlos después (+ en miembros, solo OWNER/ADMIN) | Hecho (estado INVITED; hay que aceptar) | Hecho (aceptar/rechazar en "Mis grupos") | Pendiente en móvil |
+| Invitación por QR (mostrar y escanear código de 16 caracteres) | Sin cambios (usa códigos de invitación) | Hecho (`react-native-qrcode-svg`, `expo-camera`) | Pendiente en móvil |
+| Etiquetas de instrumentos y fotos ampliables al pulsar | Sin cambios | Hecho | Pendiente en móvil |
+| Recuperación de contraseña por código (15 min, 5 intentos) | Hecho (V12; SMTP fuera de `local`, log del código en `local`) | Hecho (pantallas de recuperación) | Pendiente en móvil |
+| Eliminar cuenta (anonimiza datos, bloquea si es OWNER de grupo activo) | Hecho | Hecho (pantalla "Eliminar cuenta") | Pendiente en móvil |
+| Sugerencias para agendar (franjas comunes de los que han declarado) | Hecho (`GET .../availability/matches` resta ensayos ya agendados) | Hecho (tarjeta en "Agendar un ensayo") | Pendiente en móvil |
+| Colores por día en "Mi disponibilidad" (libre, parcial, ocupado, sin declarar) | Hecho (`GET /api/v1/availability/days`) | Hecho (franja de 14 días en Mi perfil) | Pendiente en móvil |
+| Notificaciones de amistad e invitaciones a grupo (V13) | Hecho (FRIEND_REQUEST, FRIEND_ACCEPTED, BAND_INVITATION) | Hecho (pantalla "Notificaciones") | Pendiente en móvil |
+| Script de cuentas de prueba (solo `localhost`, contraseñas en la terminal) | Sin cambios (`scripts/seed-test-users.mjs`) | n/a | Pendiente de ejecutar |
 
 **Importante:** el backend de los bloques de disponibilidad, ensayos, calendario personal y notificaciones se ha escrito sin compilar con Maven en el sandbox (sin acceso a Maven Central ni a Docker). Antes de dar nada por cerrado hay que ejecutar `.\mvnw.cmd clean spring-boot:run "-Dspring-boot.run.profiles=local"` en Windows y comprobar que las migraciones V4, V5 y V6 se aplican.
 
@@ -58,11 +68,14 @@ Todas las decisiones de diseño están en [DOC.txt](../DOC.txt). Las que se han 
 - **Puerto 8080 en Windows** ocupado por un proceso del sistema. Backend local en `8082` con el perfil `local`. No liberar el puerto automáticamente.
 - **Expo:** no aceptar "Fix dependencies" en `npx expo install --check` (baja React y deja `node_modules` roto).
 - **npm audit:** 3 vulnerabilidades moderadas. No ejecutar `npm audit fix --force` sin aprobación.
-- **Memoria (8 GB RAM):** detener `rehearsals-postgres` antes de `.\mvnw.cmd test` con Testcontainers.
+- **Memoria de Docker Desktop:** con 1,9 GB los tests de Testcontainers (PostgreSQL 17) no arrancan. Con `memory=4GB` en `%USERPROFILE%\.wslconfig` y `wsl --shutdown` se ejecutan bien. No añadir esperas ni desactivar tests.
+- **Backend sin compilar con los últimos cambios:** V9–V13, notificaciones y `MatchService` (resta de ensayos) aún no se han ejecutado con `.\mvnw.cmd clean test`.
+- **Avatar:** la corrección de subida de foto (`apiClient.put`) está pendiente de confirmar en dispositivo.
+- **Sin notificaciones push:** solo dentro de la app.
 
 ## 5. Próximas tareas
 
-1. **Verificación en Windows:** `git pull origin dev`, arrancar el backend (migra V4–V6), probar con dos cuentas el flujo completo de ensayos, calendario del grupo, calendario personal y notificaciones.
+1. **Verificación en Windows:** `git pull origin dev`, `.\mvnw.cmd clean test` en `backend` (V9–V13 y tests de Testcontainers), `node scripts/seed-test-users.mjs` y después probar con dos cuentas amistades, invitaciones, QR, sugerencias, colores de disponibilidad y notificaciones.
 2. Corregir lo que aparezca en esa verificación.
 3. Ejecutar `AuthConcurrencyIntegrationTest`, `AvailabilityTimezoneImpactProviderTest` y `AvatarServiceTest` y añadir el test de respuesta concurrente a un ensayo.
 5. Actualizar la documentación de API si cambia algún contrato.
