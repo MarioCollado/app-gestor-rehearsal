@@ -14,7 +14,7 @@ import {
 } from '@/features/bands/bandsApi';
 import { Button } from '@/components/ui/Button';
 import type { Band } from '@/features/bands/types';
-import { fontSize, radius, space, type ThemeColors } from '@/theme/tokens';
+import { fontSize, groupColorFor, radius, space, type ThemeColors } from '@/theme/tokens';
 
 const ROLE_LABEL: Record<string, string> = {
   OWNER: 'Propietario',
@@ -85,8 +85,8 @@ function BandCard({ band }: { band: Band }) {
         style={styles.bandPressable}
       >
         <Card style={styles.bandCard}>
-          <View style={styles.bandIcon}>
-            <MaterialCommunityIcons name="account-group" size={28} color="#ffffff" />
+          <View style={[styles.bandIcon, { backgroundColor: groupColorFor(band.id) }]}>
+            <MaterialCommunityIcons name="account-group" size={28} color={styles.groupInk.color} />
           </View>
           <View style={styles.bandInfo}>
             <Text style={styles.bandName}>{band.name}</Text>
@@ -126,7 +126,7 @@ function ActionCard({ hasBands }: { hasBands: boolean }) {
           <View>
             <Ionicons name="barcode-outline" size={44} color={styles.actionIcon.color} />
             <View style={styles.plusBadge}>
-              <Ionicons name="add" size={14} color="#ffffff" />
+              <Ionicons name="add" size={14} color={styles.plusBadgeInk.color} />
             </View>
           </View>
         </Pressable>
@@ -147,8 +147,9 @@ function makeStyles(c: ThemeColors) {
       borderRadius: radius.control,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: '#7C3AED',
+      backgroundColor: c.primary,
     },
+    groupInk: { color: c.onGroup },
     bandInfo: { flex: 1, gap: space.xs },
     bandName: { fontSize: fontSize.subtitle, fontWeight: '700', color: c.textPrimary },
     bandRole: { fontSize: fontSize.caption, color: c.textSecondary },
@@ -182,7 +183,8 @@ function makeStyles(c: ThemeColors) {
       borderRadius: 11,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: '#7C3AED',
+      backgroundColor: c.primary,
     },
+    plusBadgeInk: { color: c.onPrimary },
   });
 }

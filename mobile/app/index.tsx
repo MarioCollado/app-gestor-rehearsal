@@ -13,7 +13,7 @@ import { useThemedStyles } from '@/components/ui/useThemedStyles';
 import { getMe } from '@/features/auth/authApi';
 import { useSession } from '@/features/auth/SessionProvider';
 import { listNotifications } from '@/features/notifications/notificationsApi';
-import { fontSize, hitSize, space, type ThemeColors } from '@/theme/tokens';
+import { fontSize, groupColors, hitSize, space, type ThemeColors } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeProvider';
 
 export default function HomeScreen() {
@@ -66,10 +66,10 @@ export default function HomeScreen() {
       ) : null}
 
       <View style={styles.nav}>
-        <NavCard href="/bands" label="GRUPO" icon="people" accent="#7C3AED" />
-        <NavCard href="/my-calendar" label="CALENDARIO" icon="calendar" accent="#0E7490" />
-        <NavCard href="/profile" label="PERFIL" icon="person" accent="#6B7280" />
-        <NavCard href="/friends" label="AMIGOS" icon="heart" accent="#DB2777" />
+        <NavCard href="/bands" label="GRUPO" icon="people" accent={colors.primary} />
+        <NavCard href="/my-calendar" label="CALENDARIO" icon="calendar" accent={colors.confirmed} />
+        <NavCard href="/profile" label="PERFIL" icon="person" accent={colors.neutral} />
+        <NavCard href="/friends" label="AMIGOS" icon="heart" accent={groupColors[2]} />
       </View>
 
       <Text style={styles.beta}>
@@ -111,6 +111,6 @@ function makeStyles(c: ThemeColors) {
       justifyContent: 'center',
     },
     beta: { fontSize: fontSize.caption, color: c.textSecondary, textAlign: 'center' },
-    badgeText: { color: '#ffffff', fontSize: 11, fontWeight: '700' },
+    badgeText: { color: c.onPrimary, fontSize: 11, fontWeight: '700' },
   });
 }

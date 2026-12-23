@@ -21,7 +21,7 @@ export function NavCard({
     <Link href={href} asChild>
       <Pressable accessibilityRole="button" accessibilityLabel={label} style={styles.card}>
         <View style={[styles.iconBox, { backgroundColor: accent }]}>
-          <Ionicons name={icon} size={28} color="#ffffff" />
+          <Ionicons name={icon} size={28} color={styles.icon.color} />
         </View>
         <Text style={styles.label}>{label}</Text>
         <Ionicons name="chevron-forward" size={20} color={styles.chevron.color} />
@@ -52,5 +52,6 @@ function makeStyles(c: ThemeColors) {
     },
     label: { flex: 1, fontSize: fontSize.subtitle, fontWeight: '700', color: c.textPrimary },
     chevron: { color: c.textSecondary },
+    icon: { color: c.onGroup },
   });
 }

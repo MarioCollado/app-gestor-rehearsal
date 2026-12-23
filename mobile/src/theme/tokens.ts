@@ -29,6 +29,7 @@ export const palette = {
     neutral: '#5B6470',
     neutralSurface: '#EEF0F3',
     shadow: '#0F172A',
+    onGroup: '#0B0D10',
     glow: 'rgba(15,23,42,0.08)',
   },
   dark: {
@@ -55,6 +56,7 @@ export const palette = {
     neutral: '#9AA3AE',
     neutralSurface: 'rgba(107,114,128,0.18)',
     shadow: '#000000',
+    onGroup: '#0B0D10',
     glow: 'rgba(56,189,248,0.35)',
   },
 } as const;
