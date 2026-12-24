@@ -38,7 +38,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   // La ventana nativa (fondos de transición, barra de estado) sigue la misma elección que la app.
   useEffect(() => {
-    Appearance.setColorScheme(preference === 'system' ? null : preference);
+    Appearance.setColorScheme(preference === 'system' ? 'auto' : preference);
   }, [preference]);
 
   const setPreference = (next: ThemePreference) => {
