@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/Card';
 import { TextField } from '@/components/ui/TextField';
 import { TimeField } from '@/components/ui/PickerFields';
 import { useThemedStyles } from '@/components/ui/useThemedStyles';
+import { MAX_REHEARSAL_MINUTES, suggestionBlocks } from '@/lib/suggestions';
 import { getMatches } from '@/features/calendar/calendarApi';
 import { proposeRehearsal, type RehearsalDetail } from '@/features/rehearsals/rehearsalsApi';
 import {
@@ -23,33 +24,6 @@ import { fontSize, hitSize, radius, space, type ThemeColors } from '@/theme/toke
 type Slot = { id: number; start: string; end: string };
 
 let nextSlotId = 1;
-/** Duración máxima de un ensayo propuesto. */
-const MAX_REHEARSAL_MINUTES = 240;
-/** Horario laborable en el que se sugieren ensayos (hora local). */
-const WORKDAY_START_MINUTES = 9 * 60;
-const WORKDAY_END_MINUTES = 22 * 60;
-const MIN_SUGGESTION_MINUTES = 60;
-
-/** Trocea un hueco libre en bloques de hasta 4 h dentro del horario laborable. */
-function suggestionBlocks(startIso: string, endIso: string): { start: string; end: string }[] {
-  const start = new Date(startIso);
-  const dayStart = new Date(start.getFullYear(), start.getMonth(), start.getDate());
-  const workStart = dayStart.getTime() + WORKDAY_START_MINUTES * 60_000;
-  const workEnd = dayStart.getTime() + WORKDAY_END_MINUTES * 60_000;
-  let cursor = Math.max(new Date(startIso).getTime(), workStart);
-  const limit = Math.min(new Date(endIso).getTime(), workEnd);
-  const blocks: { start: string; end: string }[] = [];
-  while (limit - cursor >= MIN_SUGGESTION_MINUTES * 60_000) {
-    const blockEnd = Math.min(cursor + MAX_REHEARSAL_MINUTES * 60_000, limit);
-    blocks.push({
-      start: new Date(cursor).toISOString(),
-      end: new Date(blockEnd).toISOString(),
-    });
-    cursor = blockEnd;
-  }
-  return blocks;
-}
-
 const newSlot = (): Slot => ({ id: nextSlotId++, start: '', end: '' });
 
 /** Convierte la fecha elegida y un intervalo en minutos a instantes ISO en la zona del dispositivo. */

@@ -134,6 +134,10 @@ public class BandMember {
         return role;
     }
 
+    public Instant getUpdatedAt() {
+        return updatedAt;
+    }
+
     public int getPriority() {
         return priority;
     }
