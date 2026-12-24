@@ -71,6 +71,7 @@ public class BandService {
                 minMinutes,
                 userId,
                 now);
+        band.changeColor(request.colorKey() == null ? "LILA" : request.colorKey(), now);
         bandRepository.save(band);
         memberRepository.save(new BandMember(UUID.randomUUID(), band.getId(), userId, BandRole.OWNER, now));
 
@@ -167,6 +168,13 @@ public class BandService {
     public BandResponse get(UUID bandId, UUID userId) {
         BandMember membership = bandAccess.requireActiveMember(bandId, userId);
         return BandResponse.of(loadActiveBand(bandId), membership.getRole(), membership.getPriority());
+    }
+
+    /** Cambia el color compartido del grupo. Solo OWNER o ADMIN. */
+    @Transactional
+    public void changeColor(UUID bandId, UUID actorId, String colorKey) {
+        bandAccess.requireAdmin(bandId, actorId);
+        loadActiveBand(bandId).changeColor(colorKey, Instant.now());
     }
 
     @Transactional

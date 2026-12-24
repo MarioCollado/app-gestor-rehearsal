@@ -61,16 +61,27 @@ export const palette = {
   },
 } as const;
 
-/** Colores de grupo: tonos que no se confunden con los de disponibilidad. */
-export const groupColors = ['#A78BFA', '#60A5FA', '#F472B6', '#FB923C', '#2DD4BF'] as const;
+/** Colores de grupo compartidos por todos sus miembros. La clave es la que guarda el backend. */
+export const groupPalette = {
+  LILA: '#A78BFA',
+  AZUL: '#60A5FA',
+  ROSA: '#F472B6',
+  NARANJA: '#FB923C',
+  TURQUESA: '#2DD4BF',
+} as const;
 
-/** Color estable para un grupo a partir de su id (provisional hasta decidir si es compartido). */
-export function groupColorFor(id: string): string {
-  let hash = 0;
-  for (let i = 0; i < id.length; i++) {
-    hash = (hash * 31 + id.charCodeAt(i)) | 0;
-  }
-  return groupColors[Math.abs(hash) % groupColors.length];
+export type GroupColorKey = keyof typeof groupPalette;
+
+export const GROUP_COLOR_KEYS = Object.keys(groupPalette) as GroupColorKey[];
+
+/** Lista de colores de grupo en el orden de la paleta. */
+export const groupColors = Object.values(groupPalette);
+
+/** Color de un grupo a partir de su clave; si la clave es desconocida, LILA. */
+export function groupColorOf(key: string | undefined): string {
+  return key !== undefined && key in groupPalette
+    ? groupPalette[key as GroupColorKey]
+    : groupPalette.LILA;
 }
 
 export type ThemeColors = { [K in keyof (typeof palette)['light']]: string };

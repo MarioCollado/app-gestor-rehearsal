@@ -26,6 +26,9 @@ public class Band {
     @Column(name = "created_by", nullable = false)
     private UUID createdBy;
 
+    @Column(name = "color_key", nullable = false, length = 16)
+    private String colorKey = "LILA";
+
     @Column(name = "deleted_at")
     private Instant deletedAt;
 
@@ -59,6 +62,16 @@ public class Band {
             this.minRehearsalMinutes = newMinMinutes.shortValue();
         }
         this.updatedAt = now;
+    }
+
+    /** Color compartido del grupo. Valores permitidos: LILA, AZUL, ROSA, NARANJA, TURQUESA. */
+    public void changeColor(String newColorKey, Instant now) {
+        this.colorKey = newColorKey;
+        this.updatedAt = now;
+    }
+
+    public String getColorKey() {
+        return colorKey;
     }
 
     public void softDelete(Instant now) {

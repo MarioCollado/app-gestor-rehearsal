@@ -14,7 +14,7 @@ import {
 } from '@/features/bands/bandsApi';
 import { Button } from '@/components/ui/Button';
 import type { Band } from '@/features/bands/types';
-import { fontSize, groupColorFor, radius, space, type ThemeColors } from '@/theme/tokens';
+import { fontSize, groupColorOf, radius, space, type ThemeColors } from '@/theme/tokens';
 
 const ROLE_LABEL: Record<string, string> = {
   OWNER: 'Propietario',
@@ -85,7 +85,7 @@ function BandCard({ band }: { band: Band }) {
         style={styles.bandPressable}
       >
         <Card style={styles.bandCard}>
-          <View style={[styles.bandIcon, { backgroundColor: groupColorFor(band.id) }]}>
+          <View style={[styles.bandIcon, { backgroundColor: groupColorOf(band.colorKey) }]}>
             <MaterialCommunityIcons name="account-group" size={28} color={styles.groupInk.color} />
           </View>
           <View style={styles.bandInfo}>

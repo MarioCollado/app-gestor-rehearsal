@@ -1,4 +1,4 @@
-import { groupColorFor, groupColors, palette } from '@/theme/tokens';
+import { groupColorOf, groupColors, groupPalette, palette } from '@/theme/tokens';
 
 /** Luminancia relativa WCAG para colores #RRGGBB. */
 function luminance(hex: string): number {
@@ -37,19 +37,19 @@ describe('tokens: contraste', () => {
   });
 });
 
-describe('groupColorFor', () => {
-  it('devuelve siempre un color de la paleta de grupos', () => {
-    ['a', 'banda-1', '00000000-0000-0000-0000-000000000000', ''].forEach((id) => {
-      expect(groupColors).toContain(groupColorFor(id));
-    });
+describe('groupColorOf', () => {
+  it('cada clave de la paleta devuelve su color', () => {
+    expect(groupColorOf('LILA')).toBe(groupPalette.LILA);
+    expect(groupColorOf('TURQUESA')).toBe(groupPalette.TURQUESA);
   });
 
-  it('es estable: el mismo id da siempre el mismo color', () => {
-    expect(groupColorFor('banda-1')).toBe(groupColorFor('banda-1'));
+  it('todos los colores de grupo son distintos', () => {
+    expect(new Set(groupColors).size).toBe(groupColors.length);
   });
 
-  it('reparte distintos ids entre varios colores', () => {
-    const used = new Set(Array.from({ length: 50 }, (_, i) => groupColorFor(`grupo-${i}`)));
-    expect(used.size).toBeGreaterThan(1);
+  it('una clave desconocida o vacía cae en LILA', () => {
+    expect(groupColorOf('INEXISTENTE')).toBe(groupPalette.LILA);
+    expect(groupColorOf('')).toBe(groupPalette.LILA);
+    expect(groupColorOf(undefined)).toBe(groupPalette.LILA);
   });
 });

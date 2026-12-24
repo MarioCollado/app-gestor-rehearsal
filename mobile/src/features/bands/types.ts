@@ -10,6 +10,8 @@ export interface Band {
   role: BandRole;
   /** Prioridad propia en este grupo: 1 alta, 2 media, 3 baja. */
   myPriority: 1 | 2 | 3;
+  /** Color compartido del grupo (clave de la paleta). */
+  colorKey: string;
 }
 
 export interface BandMember {

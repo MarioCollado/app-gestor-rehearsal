@@ -10,7 +10,8 @@ public record BandResponse(
         String timezone,
         int minRehearsalMinutes,
         BandRole role,
-        int myPriority) {
+        int myPriority,
+        String colorKey) {
 
     public static BandResponse of(Band band, BandRole role) {
         return of(band, role, 2);
@@ -23,6 +24,7 @@ public record BandResponse(
                 band.getTimezone(),
                 band.getMinRehearsalMinutes(),
                 role,
-                myPriority);
+                myPriority,
+                band.getColorKey());
     }
 }

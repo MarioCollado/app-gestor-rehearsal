@@ -28,6 +28,7 @@ export async function createBand(input: {
   name: string;
   timezone: string;
   friendIds?: string[];
+  colorKey?: string;
 }): Promise<Band> {
   const { data } = await apiClient.post<Band>('/bands', input);
   return data;
@@ -89,4 +90,8 @@ export async function inviteFriendsToBand(bandId: string, userIds: string[]): Pr
 
 export async function setMyPriority(bandId: string, priority: 1 | 2 | 3): Promise<void> {
   await apiClient.put(`/bands/${bandId}/members/me/priority`, { priority });
+}
+
+export async function setBandColor(bandId: string, colorKey: string): Promise<void> {
+  await apiClient.put(`/bands/${bandId}/color`, { colorKey });
 }

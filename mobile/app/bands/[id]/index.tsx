@@ -7,7 +7,7 @@ import { getMe } from '@/features/auth/authApi';
 import { MyBandInstruments } from '@/features/bands/MyBandInstruments';
 import { instrumentLabel } from '@/lib/instruments';
 import { useThemedStyles } from '@/components/ui/useThemedStyles';
-import type { ThemeColors } from '@/theme/tokens';
+import type { GroupColorKey, ThemeColors } from '@/theme/tokens';
 
 import {
   ActivityIndicator,
@@ -42,7 +42,9 @@ import {
   transferOwnership,
   inviteFriendsToBand,
   setMyPriority,
+  setBandColor,
 } from '@/features/bands/bandsApi';
+import { GroupColorPicker } from '@/components/ui/GroupColorPicker';
 import type { BandMember, CreatedInvitation } from '@/features/bands/types';
 
 const ROLE_LABEL: Record<string, string> = {
@@ -194,6 +196,12 @@ export default function BandDetailScreen() {
     mutationFn: (priority: 1 | 2 | 3) => setMyPriority(id, priority),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['bands', id] }),
   });
+  const colorMutation = useMutation({
+    mutationFn: (colorKey: GroupColorKey) => setBandColor(id, colorKey),
+    // Prefijo ['bands']: refresca el grupo y la lista de grupos.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['bands'] }),
+  });
+  const canEditColor = band.data?.role === 'OWNER' || band.data?.role === 'ADMIN';
   const leaveMutation = useMutation({
     mutationFn: () => leaveBand(id),
     onSuccess: async () => {
@@ -345,6 +353,21 @@ export default function BandDetailScreen() {
           </Pressable>
         );
       })}
+
+      <View style={styles.myInstruments}>
+        <Text style={styles.sectionTitle}>Color del grupo</Text>
+        <GroupColorPicker
+          value={band.data?.colorKey ?? 'LILA'}
+          onChange={(key) => colorMutation.mutate(key)}
+          disabled={!canEditColor || colorMutation.isPending}
+        />
+        {canEditColor ? null : (
+          <Text style={styles.meta}>Solo el propietario o un admin puede cambiar el color.</Text>
+        )}
+        {colorMutation.isError ? (
+          <Text style={styles.error}>{getApiErrorMessage(colorMutation.error)}</Text>
+        ) : null}
+      </View>
 
       <View style={styles.myInstruments}>
         <Text style={styles.sectionTitle}>Mi prioridad en este grupo</Text>

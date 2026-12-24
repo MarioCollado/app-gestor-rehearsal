@@ -13,10 +13,11 @@ import { TextField } from '@/components/ui/TextField';
 import { useThemedStyles } from '@/components/ui/useThemedStyles';
 import { useTheme } from '@/theme/ThemeProvider';
 import { createBand } from '@/features/bands/bandsApi';
+import { GroupColorPicker } from '@/components/ui/GroupColorPicker';
 import { createBandSchema, type CreateBandForm } from '@/features/bands/schemas';
 import { listFriends } from '@/features/friends/friendsApi';
 import { deviceTimezone } from '@/lib/timezone';
-import { fontSize, space, type ThemeColors } from '@/theme/tokens';
+import { fontSize, space, type GroupColorKey, type ThemeColors } from '@/theme/tokens';
 
 export default function NewBandScreen() {
   const styles = useThemedStyles(makeStyles);
@@ -25,6 +26,7 @@ export default function NewBandScreen() {
   const queryClient = useQueryClient();
   const friends = useQuery({ queryKey: ['friends'], queryFn: listFriends });
   const [selected, setSelected] = useState<string[]>([]);
+  const [colorKey, setColorKey] = useState<GroupColorKey>('LILA');
   const form = useForm<CreateBandForm>({
     resolver: zodResolver(createBandSchema),
     defaultValues: { name: '' },
@@ -32,7 +34,7 @@ export default function NewBandScreen() {
 
   const mutation = useMutation({
     mutationFn: (values: CreateBandForm) =>
-      createBand({ name: values.name, timezone: deviceTimezone(), friendIds: selected }),
+      createBand({ name: values.name, timezone: deviceTimezone(), friendIds: selected, colorKey }),
     onSuccess: async (band) => {
       await queryClient.invalidateQueries({ queryKey: ['bands'] });
       router.replace(`/bands/${band.id}` as Href);
@@ -65,6 +67,8 @@ export default function NewBandScreen() {
 
       {(friends.data?.length ?? 0) > 0 ? (
         <View style={styles.section}>
+          <Text style={styles.label}>Color del grupo</Text>
+          <GroupColorPicker value={colorKey} onChange={setColorKey} />
           <Text style={styles.label}>Invitar amigos al grupo</Text>
           {friends.data?.map((friend) => {
             const isSelected = selected.includes(friend.userId);

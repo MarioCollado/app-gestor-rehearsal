@@ -76,6 +76,15 @@ public class BandController {
         bandService.delete(bandId, user.userId());
     }
 
+    @PutMapping("/{bandId}/color")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void updateColor(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable UUID bandId,
+            @Valid @RequestBody ColorRequest request) {
+        bandService.changeColor(bandId, user.userId(), request.colorKey());
+    }
+
     @PutMapping("/{bandId}/members/me/priority")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void updateMyPriority(
