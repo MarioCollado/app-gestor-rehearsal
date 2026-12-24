@@ -5,7 +5,7 @@ Diseño de referencia: [DOC.txt](../DOC.txt) (**Diseño definitivo v3**). Reglas
 
 ## 0. Mensaje de estado (24/12/2026)
 
-- **Funcional:** grupos, amigos con aceptación, invitaciones por código y QR, disponibilidad con colores por día, sugerencias para agendar (bloques de 4 h, horario 09:00–22:00), prioridad por grupo con aviso de choques, notificaciones, recuperación de contraseña y borrado de cuenta.
+- **Funcional:** grupos, amigos con aceptación, invitaciones por código y QR, disponibilidad con colores por día, sugerencias para agendar (bloques de 4 h, horario 09:00–22:00), prioridad por grupo con aviso de choques, color compartido por grupo (elegido al crear y cambiable por OWNER/ADMIN), notificaciones, recuperación de contraseña y borrado de cuenta.
 - **Verificado:** backend con 43 pruebas en verde en Windows (incluidas las de Testcontainers). Móvil con 20 pruebas de Jest en verde y comprobaciones de tipos y lint.
 - **En curso:** pulido de estilos. El tema oscuro con halos y colores de grupo está aplicado a tokens y a las pantallas; faltan efectos de brillo y fundidos, y revisar en dispositivo el destello blanco al cambiar de pantalla (la ventana nativa ya sigue el tema de la app).
 - **Pendiente de decisión:** si el color de cada grupo es compartido por todos sus miembros (requiere campo en backend) o personal.
@@ -35,9 +35,10 @@ Diseño de referencia: [DOC.txt](../DOC.txt) (**Diseño definitivo v3**). Reglas
 | Sugerencias para agendar (franjas comunes de los que han declarado) | Hecho (`GET .../availability/matches` resta ensayos ya agendados) | Hecho (tarjeta en "Agendar un ensayo") | Pendiente en móvil |
 | Colores por día en "Mi disponibilidad" (libre, parcial, ocupado, sin declarar) | Hecho (`GET /api/v1/availability/days`) | Hecho (franja de 14 días en Mi perfil) | Pendiente en móvil |
 | Notificaciones de amistad e invitaciones a grupo (V13) | Hecho (FRIEND_REQUEST, FRIEND_ACCEPTED, BAND_INVITATION) | Hecho (pantalla "Notificaciones") | Pendiente en móvil |
+| Color compartido por grupo (V15, `PUT /api/v1/bands/{id}/color`) | Hecho | Hecho (selector al crear y en la pantalla del grupo, solo OWNER/ADMIN) | Pendiente de probar en dispositivo |
 | Script de cuentas de prueba (solo `localhost`, contraseñas en la terminal) | Sin cambios (`scripts/seed-test-users.mjs`) | n/a | Pendiente de ejecutar |
 
-**Verificado:** `.\mvnw.cmd clean test` en Windows (23/12/2026): BUILD SUCCESS, 29 tests, 0 fallos, migraciones V1–V14 aplicadas, Testcontainers PostgreSQL 17 operativo con Docker Desktop de 4 GB.
+**Verificado:** `.\mvnw.cmd clean test` en Windows (23/12/2026): BUILD SUCCESS, 29 tests, 0 fallos, migraciones V1–V15 aplicadas (la V15 aún no está verificada con Maven), Testcontainers PostgreSQL 17 operativo con Docker Desktop de 4 GB.
 
 ## 2. Tecnologías y versiones
 
@@ -113,6 +114,7 @@ Todas las decisiones de diseño están en [DOC.txt](../DOC.txt). Las que se han 
 | `0de1768` | Cambio de zona con impacto real |
 | `d037d66` | Móvil: pantalla Mi perfil con confirmación de zona |
 | `54729ca` | Perfil: foto, fecha de nacimiento y género (V7) |
+| `7b3702d` | Color compartido por grupo (V15) |
 | `226f0f4` | Móvil: foto, edad y género en Mi perfil |
 | `b3f1d46` | Móvil: pantalla de notificaciones y contador en inicio |
 | `4bf2d6f` | Documentación de estado actualizada |

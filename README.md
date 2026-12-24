@@ -103,7 +103,7 @@ cd backend
 .\mvnw.cmd clean test
 ```
 
-Testcontainers levanta un PostgreSQL 17 efímero, aplica todas las migraciones Flyway (V1–V14), ejecuta las pruebas y lo destruye al terminar. Son 43 pruebas.
+Testcontainers levanta un PostgreSQL 17 efímero, aplica todas las migraciones Flyway (V1–V15), ejecuta las pruebas y lo destruye al terminar. Son 43 pruebas.
 
 Para ejecutar solo algunas clases, entre comillas (PowerShell separa los argumentos por comas si no):
 
