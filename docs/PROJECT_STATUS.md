@@ -3,6 +3,15 @@
 Rama de trabajo: `dev`. `main` no se toca sin autorización explícita.
 Diseño de referencia: [DOC.txt](../DOC.txt) (**Diseño definitivo v3**). Reglas de arquitectura: [ARCHITECTURE_GUARDRAILS.md](ARCHITECTURE_GUARDRAILS.md).
 
+## 0. Mensaje de estado (24/12/2026)
+
+- **Funcional:** grupos, amigos con aceptación, invitaciones por código y QR, disponibilidad con colores por día, sugerencias para agendar (bloques de 4 h, horario 09:00–22:00), prioridad por grupo con aviso de choques, notificaciones, recuperación de contraseña y borrado de cuenta.
+- **Verificado:** backend con 43 pruebas en verde en Windows (incluidas las de Testcontainers). Móvil con 20 pruebas de Jest en verde y comprobaciones de tipos y lint.
+- **En curso:** pulido de estilos. El tema oscuro con halos y colores de grupo está aplicado a tokens y a las pantallas; faltan efectos de brillo y fundidos, y revisar en dispositivo el destello blanco al cambiar de pantalla (la ventana nativa ya sigue el tema de la app).
+- **Pendiente de decisión:** si el color de cada grupo es compartido por todos sus miembros (requiere campo en backend) o personal.
+- **Pendiente de despliegue:** el móvil sigue apuntando a `localhost`. Falta desplegar backend y base de datos para la beta.
+- **Git:** trabajo en `dev`. `main` **no** se ha actualizado; requiere autorización explícita.
+
 ## 1. Estado actual
 
 | Bloque | Backend | Móvil | Verificación |
