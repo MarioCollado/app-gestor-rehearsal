@@ -1,6 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useColorScheme } from 'react-native';
+import { Appearance, useColorScheme } from 'react-native';
 import { palette, type ThemeColors, type ThemeMode } from './tokens';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
@@ -35,6 +35,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       active = false;
     };
   }, []);
+
+  // La ventana nativa (fondos de transición, barra de estado) sigue la misma elección que la app.
+  useEffect(() => {
+    Appearance.setColorScheme(preference === 'system' ? null : preference);
+  }, [preference]);
 
   const setPreference = (next: ThemePreference) => {
     setPreferenceState(next);
