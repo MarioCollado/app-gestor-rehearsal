@@ -230,7 +230,7 @@ function DayDetail({ iso, match }: { iso: string; match: MatchDay | undefined })
 
 function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
-    container: { padding: 12, gap: 10, backgroundColor: c.surface },
+    container: { padding: 12, gap: 10, backgroundColor: c.background },
     header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     title: { fontSize: 18, fontWeight: '700', color: c.textPrimary },
     nav: { color: c.primary, fontSize: 15 },

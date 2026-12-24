@@ -560,7 +560,7 @@ function makeStyles(c: ThemeColors) {
     sheetText: { fontSize: 16, color: c.textPrimary },
     sheetDanger: { fontSize: 16, color: c.danger },
     profileSummary: { alignItems: 'center', gap: 6, paddingVertical: 8 },
-    container: { flexGrow: 1, padding: 20, gap: 10, backgroundColor: c.surface },
+    container: { flexGrow: 1, padding: 20, gap: 10, backgroundColor: c.background },
     center: { flex: 1 },
     title: { fontSize: 22, fontWeight: '700', color: c.textPrimary },
     meta: { fontSize: 13, color: c.textSecondary },
@@ -575,7 +575,8 @@ function makeStyles(c: ThemeColors) {
       justifyContent: 'center',
       backgroundColor: c.primary,
     },
-    qrBox: { alignSelf: 'center', padding: 12, borderRadius: 12, backgroundColor: c.surface },
+    // Fondo blanco fijo: el QR debe leerse con cámara en cualquier tema.
+    qrBox: { alignSelf: 'center', padding: 12, borderRadius: 12, backgroundColor: '#FFFFFF' },
     pickerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
     buttonDisabled: { opacity: 0.5 },
     participant: { paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: c.border },

@@ -96,7 +96,7 @@ function makeStyles(c: ThemeColors) {
     error: { fontSize: fontSize.caption, color: c.danger },
     beta: {
       fontSize: fontSize.caption,
-      color: '#6b7280',
+      color: c.textSecondary,
       textAlign: 'center',
       marginTop: space.lg,
     },

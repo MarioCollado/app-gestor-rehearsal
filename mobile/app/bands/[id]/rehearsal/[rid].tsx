@@ -192,7 +192,7 @@ export default function RehearsalDetailScreen() {
 
 function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
-    container: { padding: 20, gap: 8, backgroundColor: c.surface },
+    container: { padding: 20, gap: 8, backgroundColor: c.background },
     center: { flex: 1 },
     title: { fontSize: 20, fontWeight: '700', color: c.textPrimary, textTransform: 'capitalize' },
     meta: { fontSize: 13, color: c.textSecondary },
