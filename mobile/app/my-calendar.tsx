@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/Card';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/StateView';
 import { useThemedStyles } from '@/components/ui/useThemedStyles';
 import { listMyRehearsals, type MyRehearsal } from '@/features/rehearsals/rehearsalsApi';
-import { formatTime, toIsoDate } from '@/lib/dates';
+import { formatIsoDateDMY, formatTime, toIsoDate } from '@/lib/dates';
 import { fontSize, hitSize, radius, space, type ThemeColors } from '@/theme/tokens';
 
 const WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
@@ -108,7 +108,7 @@ export default function MyCalendarScreen() {
                 <Pressable
                   key={index}
                   accessibilityRole="button"
-                  accessibilityLabel={iso}
+                  accessibilityLabel={formatIsoDateDMY(iso)}
                   accessibilityState={{ selected: selected === iso, disabled: items.length === 0 }}
                   style={[
                     styles.cell,

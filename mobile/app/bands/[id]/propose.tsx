@@ -183,26 +183,6 @@ export default function ProposeRehearsalScreen() {
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       <Card>
-        <Text style={styles.label}>Fecha</Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Fecha ${formatDateDMY(date)}, cambiar`}
-          style={styles.dateButton}
-          onPress={() => setShowPicker(true)}
-        >
-          <Text style={styles.dateText}>{formatDateDMY(date)}</Text>
-        </Pressable>
-        {showPicker ? (
-          <DateTimePicker
-            value={date}
-            mode="date"
-            minimumDate={new Date()}
-            onChange={onDateChange}
-          />
-        ) : null}
-      </Card>
-
-      <Card>
         <Text style={styles.label}>Sugerencias para agendar</Text>
         {suggestions.isPending ? <Text style={styles.hint}>Buscando huecos…</Text> : null}
         {suggestions.isError ? (
@@ -241,6 +221,26 @@ export default function ProposeRehearsalScreen() {
             </Pressable>
           ))}
         </View>
+      </Card>
+
+      <Card>
+        <Text style={styles.label}>Fecha</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Fecha ${formatDateDMY(date)}, cambiar`}
+          style={styles.dateButton}
+          onPress={() => setShowPicker(true)}
+        >
+          <Text style={styles.dateText}>{formatDateDMY(date)}</Text>
+        </Pressable>
+        {showPicker ? (
+          <DateTimePicker
+            value={date}
+            mode="date"
+            minimumDate={new Date()}
+            onChange={onDateChange}
+          />
+        ) : null}
       </Card>
 
       <Card>
@@ -311,9 +311,15 @@ export default function ProposeRehearsalScreen() {
 function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
     hint: { fontSize: fontSize.caption, color: c.textSecondary },
-    suggestions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.sm },
+    suggestions: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'space-between',
+      rowGap: space.sm,
+      marginTop: space.sm,
+    },
     suggestion: {
-      width: 88,
+      width: '23%',
       minHeight: hitSize,
       alignItems: 'center',
       paddingVertical: space.sm,

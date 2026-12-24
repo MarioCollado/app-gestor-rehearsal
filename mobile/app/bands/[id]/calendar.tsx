@@ -5,7 +5,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { getApiErrorMessage } from '@/api/errors';
 import { getMatches, type MatchDay } from '@/features/calendar/calendarApi';
 import { listRehearsals, type RehearsalSummary } from '@/features/rehearsals/rehearsalsApi';
-import { formatTime, toIsoDate } from '@/lib/dates';
+import { formatIsoDateDMY, formatTime, toIsoDate } from '@/lib/dates';
 import { useThemedStyles } from '@/components/ui/useThemedStyles';
 import type { ThemeColors } from '@/theme/tokens';
 
@@ -189,12 +189,12 @@ function ConfirmedRehearsals({ items }: { items: RehearsalSummary[] }) {
 function DayDetail({ iso, match }: { iso: string; match: MatchDay | undefined }) {
   const styles = useThemedStyles(makeStyles);
   if (!match) {
-    return <Text style={styles.detail}>Sin datos para {iso}.</Text>;
+    return <Text style={styles.detail}>Sin datos para {formatIsoDateDMY(iso)}.</Text>;
   }
   if (match.fullGroupMatch.available) {
     return (
       <View style={styles.detailBox}>
-        <Text style={styles.detailTitle}>Todos disponibles · {iso}</Text>
+        <Text style={styles.detailTitle}>Todos disponibles · {formatIsoDateDMY(iso)}</Text>
         {match.fullGroupMatch.spans.map((span) => (
           <Text key={span.start} style={styles.detail}>
             {formatTime(span.start)} – {formatTime(span.end)}
@@ -206,7 +206,7 @@ function DayDetail({ iso, match }: { iso: string; match: MatchDay | undefined })
   if (!match.declaration.complete) {
     return (
       <View style={styles.detailBox}>
-        <Text style={styles.detailTitle}>Faltan declaraciones · {iso}</Text>
+        <Text style={styles.detailTitle}>Faltan declaraciones · {formatIsoDateDMY(iso)}</Text>
         <Text style={styles.detail}>
           Pendientes: {match.declaration.missing.map((member) => member.displayName).join(', ')}
         </Text>
@@ -223,7 +223,7 @@ function DayDetail({ iso, match }: { iso: string; match: MatchDay | undefined })
   }
   return (
     <View style={styles.detailBox}>
-      <Text style={styles.detailTitle}>Sin franja común · {iso}</Text>
+      <Text style={styles.detailTitle}>Sin franja común · {formatIsoDateDMY(iso)}</Text>
     </View>
   );
 }
