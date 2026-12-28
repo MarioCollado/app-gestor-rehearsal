@@ -18,8 +18,14 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+    # Esquema donde viven las tablas. En local: public. En Supabase: rehearsals
+    # (no expuesto por la API automática de Supabase, que solo publica "public").
+    schemas: ${APP_DB_SCHEMA:public}
   jpa:
     open-in-view: false
+    properties:
+      hibernate:
+        default_schema: ${APP_DB_SCHEMA:public}
     hibernate:
       ddl-auto: validate
 

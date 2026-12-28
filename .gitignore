@@ -28,3 +28,4 @@ mobile/.metro-health-check*
 .vscode/
 .DS_Store
 Thumbs.db
+backend/.env.supabase
