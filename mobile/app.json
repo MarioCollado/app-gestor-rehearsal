@@ -11,11 +11,7 @@
       "supportsTablet": true
     },
     "android": {
-      "package": "com.rehearsals.mobile",
-      "permissions": [
-        "android.permission.CAMERA",
-        "android.permission.RECORD_AUDIO"
-      ]
+      "package": "com.rehearsals.mobile"
     },
     "plugins": [
       [
@@ -48,8 +44,12 @@
         "projectId": "5780f697-72e6-4b97-a369-a3386b889c9d"
       }
     },
-    "owner": "mcollado1s-team"
+    "owner": "mcollado1s-team",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/5780f697-72e6-4b97-a369-a3386b889c9d"
+    }
   }
 }
-
-
